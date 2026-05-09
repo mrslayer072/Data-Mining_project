@@ -1,0 +1,15 @@
+Customer Segmentation Analysis Report
+Generated: 2026-05-08
+
+Cluster Statistics
+ cluster  size avg_conversion_rate  avg_interactions  avg_time_per_session avg_price  avg_sessions common_device common_region common_traffic_source common_category add_to_cart_user_rate pct_of_users            cluster_name
+       0   214               29.4%          7.528037            135.943925   $242.77           1.0       android            AU               organic           Shoes                 62.6%        42.9%      High-Intent Buyers
+       1   271               17.0%          4.527675             79.579336   $248.50           1.0       android            CA             affiliate     Accessories                 35.1%        54.3% Low-Engagement Visitors
+       2    14               28.6%         11.500000            102.535714   $252.50           2.0       android            AU               organic     Accessories                 64.3%         2.8%        Premium Browsers
+
+Top Findings
+1. Largest segment: Cluster 1 (Low-Engagement Visitors) contains 271 users, or 54.3% of users.
+2. Best converting segment: Cluster 0 (High-Intent Buyers) averages 29.4% conversion.
+3. Improvement target: Cluster 1 (Low-Engagement Visitors) has the lowest average conversion rate at 17.0%.
+4. Highest value products: Cluster 2 (Premium Browsers) has the highest average product price at $252.50.
+5. Strongest cart engagement: Cluster 2 (Premium Browsers) has 64.3% of users adding at least one item to cart.
