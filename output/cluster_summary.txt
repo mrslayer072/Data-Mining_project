@@ -1,15 +1,61 @@
-Customer Segmentation Analysis Report
-Generated: 2026-05-08
+K-Means Cluster Export Report
+Generated: 2026-05-10
 
-Cluster Statistics
- cluster  size avg_conversion_rate  avg_interactions  avg_time_per_session avg_price  avg_sessions common_device common_region common_traffic_source common_category add_to_cart_user_rate pct_of_users            cluster_name
-       0   214               29.4%          7.528037            135.943925   $242.77           1.0       android            AU               organic           Shoes                 62.6%        42.9%      High-Intent Buyers
-       1   271               17.0%          4.527675             79.579336   $248.50           1.0       android            CA             affiliate     Accessories                 35.1%        54.3% Low-Engagement Visitors
-       2    14               28.6%         11.500000            102.535714   $252.50           2.0       android            AU               organic     Accessories                 64.3%         2.8%        Premium Browsers
+Dataset Overview
+                 Metric                    Value
+       Transaction rows                    2,999
+           Unique users                      499
+                Columns                       18
+             Date range 2026-01-01 to 2026-05-01
+Overall conversion rate                     3.9%
+  Overall drop-off rate                    13.2%
+  Average product price                  $246.92
 
-Top Findings
-1. Largest segment: Cluster 1 (Low-Engagement Visitors) contains 271 users, or 54.3% of users.
-2. Best converting segment: Cluster 0 (High-Intent Buyers) averages 29.4% conversion.
-3. Improvement target: Cluster 1 (Low-Engagement Visitors) has the lowest average conversion rate at 17.0%.
-4. Highest value products: Cluster 2 (Premium Browsers) has the highest average product price at $252.50.
-5. Strongest cart engagement: Cluster 2 (Premium Browsers) has 64.3% of users adding at least one item to cart.
+Column Metadata
+           Column           Data type Missing values
+       session_id                 str              0
+          user_id                 str              0
+    timestamp_utc datetime64[us, UTC]              0
+      event_index               int64              0
+      user_action                 str              0
+       product_id                 str              0
+         category                 str              0
+            brand                 str              0
+            price             float64              0
+          channel                 str              0
+      device_type                 str              0
+           region                 str              0
+   traffic_source                 str              0
+   time_spent_sec               int64              0
+   session_length               int64              0
+interaction_count               int64              0
+    is_conversion               int64              0
+    drop_off_flag               int64              0
+
+Input Data Sample
+session_id user_id             timestamp_utc  event_index user_action product_id    category     brand  price channel device_type region traffic_source  time_spent_sec  session_length  interaction_count  is_conversion  drop_off_flag
+  S0000001 U000372 2026-01-08 02:34:40+00:00            1        view      P1481 Electronics   Samsung 316.55  mobile     desktop     JP        organic              25               4                  1              0              0
+  S0000001 U000372 2026-01-08 02:35:20+00:00            2    wishlist      P1481 Electronics   Samsung 316.55  mobile     desktop     JP        organic              28               4                  2              0              0
+  S0000001 U000372 2026-01-08 02:35:43+00:00            3        view      P1481 Electronics   Samsung 316.55  mobile     desktop     JP        organic               5               4                  3              0              0
+  S0000001 U000372 2026-01-08 02:36:13+00:00            4        drop      P1481 Electronics   Samsung 316.55  mobile     desktop     JP        organic              16               4                  4              0              1
+  S0000002 U004812 2026-01-29 11:07:27+00:00            1        view      P1836   Groceries OrganicCo 212.37  mobile      tablet     UK         direct              15               4                  1              0              0
+
+Final Processed Dataset Sample
+user_id  total_interactions  total_time_spent  conversion_rate  avg_price  avg_session_length  num_sessions  count_add_to_cart  cluster cluster_label
+U000006                   7               128              1.0 390.541429                 7.0             1                  1        0     Cluster 0
+U000024                   4                65              0.0 244.067500                 4.0             1                  0        1     Cluster 1
+U000032                   5               131              0.0 370.850000                 5.0             1                  0        1     Cluster 1
+U000035                   7               122              0.0 101.612857                 7.0             1                  2        0     Cluster 0
+U000048                   6               123              0.0  36.588333                 6.0             1                  1        0     Cluster 0
+
+Cluster Counts and Numeric Summaries
+ cluster cluster_label  size pct_of_users avg_conversion_rate avg_interactions avg_time_per_session avg_price avg_sessions add_to_cart_user_rate
+       0     Cluster 0   214        42.9%               29.4%             7.53               135.94   $242.77         1.00                 62.6%
+       1     Cluster 1   271        54.3%               17.0%             4.53                79.58   $248.50         1.00                 35.1%
+       2     Cluster 2    14         2.8%               28.6%            11.50               102.54   $252.50         2.00                 64.3%
+
+Cluster Centers
+ cluster cluster_label total_interactions total_time_spent conversion_rate avg_price avg_session_length num_sessions count_add_to_cart
+       0     Cluster 0              7.528          135.944           0.294   242.768              7.528            1             0.836
+       1     Cluster 1              4.528           79.579            0.17   248.498               4.55            1             0.376
+       2     Cluster 2               11.5          205.071           0.286   252.498               5.75            2             1.357

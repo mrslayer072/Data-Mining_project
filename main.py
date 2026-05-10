@@ -1,7 +1,6 @@
 import os
 import shutil
 import sys
-import textwrap
 from datetime import date
 from pathlib import Path
 
@@ -30,8 +29,8 @@ from sklearn.preprocessing import StandardScaler
 # Basic project settings
 # ---------------------------------------------------------------------------
 
-PROJECT_TITLE = "Customer Segmentation Analysis Report"
-PROJECT_SUBTITLE = "E-Commerce User Behavioral Clusters"
+PROJECT_TITLE = "K-Means Cluster Export Report"
+PROJECT_SUBTITLE = "E-Commerce Dataset Outputs"
 
 PROJECT_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR", PROJECT_DIR / "output")).resolve()
@@ -102,10 +101,6 @@ def format_percent(value, digits=1):
 
 def format_money(value):
     return f"${value:,.2f}"
-
-
-def wrap_text(value, width=92):
-    return "\n".join(textwrap.wrap(str(value), width=width))
 
 
 def most_common_value(series):
@@ -337,7 +332,7 @@ def make_elbow_curve(scaled_features, output_folder):
     plt.savefig(chart_path, dpi=300, bbox_inches="tight")
     plt.close()
 
-    print("The final project uses k=3 for simple and explainable customer segments.")
+    print("The final project uses k=3.")
     print(f"Saved elbow curve: {chart_path}")
 
     return inertias
@@ -372,7 +367,7 @@ def run_kmeans(user_data, scaled_features, scaler):
 
 
 # ---------------------------------------------------------------------------
-# Step 5: summarize and name the clusters
+# Step 5: summarize and label the clusters
 # ---------------------------------------------------------------------------
 
 def make_cluster_summary(user_data):
@@ -399,74 +394,41 @@ def make_cluster_summary(user_data):
     return summary
 
 
-def choose_cluster_names(summary):
-    # These names are based on simple business rules from the cluster summary.
-    cluster_names = {}
-    used_names = []
-
-    highest_conversion_cluster = int(summary.loc[summary["avg_conversion_rate"].idxmax(), "cluster"])
-    lowest_conversion_cluster = int(summary.loc[summary["avg_conversion_rate"].idxmin(), "cluster"])
-    highest_interaction_cluster = int(summary.loc[summary["avg_interactions"].idxmax(), "cluster"])
-    lowest_interaction_cluster = int(summary.loc[summary["avg_interactions"].idxmin(), "cluster"])
-    highest_price_cluster = int(summary.loc[summary["avg_price"].idxmax(), "cluster"])
-
-    for _, row in summary.iterrows():
-        cluster = int(row["cluster"])
-
-        if cluster == highest_conversion_cluster:
-            name = "High-Intent Buyers"
-        elif cluster == lowest_conversion_cluster and cluster == highest_interaction_cluster:
-            name = "Window Shoppers"
-        elif cluster == lowest_interaction_cluster:
-            name = "Low-Engagement Visitors"
-        elif cluster == highest_price_cluster:
-            name = "Premium Browsers"
-        else:
-            name = "Mid-Funnel Prospects"
-
-        # This avoids duplicate names if two rules choose the same label.
-        if name in used_names:
-            name = f"{name} {cluster}"
-
-        cluster_names[cluster] = name
-        used_names.append(name)
-
-    return cluster_names
+def make_cluster_labels(summary):
+    return {int(row["cluster"]): f"Cluster {int(row['cluster'])}" for _, row in summary.iterrows()}
 
 
-def add_cluster_names(user_data, summary):
-    cluster_names = choose_cluster_names(summary)
+def add_cluster_labels(user_data, summary):
+    cluster_labels = make_cluster_labels(summary)
 
     user_data = user_data.copy()
     summary = summary.copy()
 
-    user_data["cluster_name"] = user_data["cluster"].map(cluster_names)
-    summary["cluster_name"] = summary["cluster"].map(cluster_names)
+    user_data["cluster_label"] = user_data["cluster"].map(cluster_labels)
+    summary["cluster_label"] = summary["cluster"].map(cluster_labels)
 
     return user_data, summary
+
+
+def cluster_summary_columns():
+    return [
+        "cluster",
+        "cluster_label",
+        "size",
+        "pct_of_users",
+        "avg_conversion_rate",
+        "avg_interactions",
+        "avg_time_per_session",
+        "avg_price",
+        "avg_sessions",
+        "add_to_cart_user_rate",
+    ]
 
 
 def print_cluster_summary(summary):
     print_section("STEP 5: SUMMARIZE THE CLUSTERS")
 
-    display = summary[
-        [
-            "cluster",
-            "cluster_name",
-            "size",
-            "pct_of_users",
-            "avg_conversion_rate",
-            "avg_interactions",
-            "avg_time_per_session",
-            "avg_price",
-            "avg_sessions",
-            "common_device",
-            "common_region",
-            "common_traffic_source",
-            "common_category",
-            "add_to_cart_user_rate",
-        ]
-    ].copy()
+    display = summary[cluster_summary_columns()].copy()
 
     display["pct_of_users"] = display["pct_of_users"].map(format_percent)
     display["avg_conversion_rate"] = display["avg_conversion_rate"].map(format_percent)
@@ -478,81 +440,6 @@ def print_cluster_summary(summary):
 
     print("Cluster summary:")
     print(display.to_string(index=False))
-
-
-def make_cluster_insights(summary):
-    largest = summary.loc[summary["size"].idxmax()]
-    best_conversion = summary.loc[summary["avg_conversion_rate"].idxmax()]
-    weakest_conversion = summary.loc[summary["avg_conversion_rate"].idxmin()]
-    highest_price = summary.loc[summary["avg_price"].idxmax()]
-    best_cart = summary.loc[summary["add_to_cart_user_rate"].idxmax()]
-
-    insights = [
-        (
-            f"Largest segment: Cluster {int(largest['cluster'])} ({largest['cluster_name']}) "
-            f"contains {int(largest['size']):,} users, or {format_percent(largest['pct_of_users'])} of users."
-        ),
-        (
-            f"Best converting segment: Cluster {int(best_conversion['cluster'])} "
-            f"({best_conversion['cluster_name']}) averages "
-            f"{format_percent(best_conversion['avg_conversion_rate'])} conversion."
-        ),
-        (
-            f"Improvement target: Cluster {int(weakest_conversion['cluster'])} "
-            f"({weakest_conversion['cluster_name']}) has the lowest average conversion rate at "
-            f"{format_percent(weakest_conversion['avg_conversion_rate'])}."
-        ),
-        (
-            f"Highest value products: Cluster {int(highest_price['cluster'])} "
-            f"({highest_price['cluster_name']}) has the highest average product price at "
-            f"{format_money(highest_price['avg_price'])}."
-        ),
-        (
-            f"Strongest cart engagement: Cluster {int(best_cart['cluster'])} "
-            f"({best_cart['cluster_name']}) has "
-            f"{format_percent(best_cart['add_to_cart_user_rate'])} of users adding at least one item to cart."
-        ),
-    ]
-
-    return insights
-
-
-def recommendations_for_cluster(cluster_name):
-    lower_name = cluster_name.lower()
-
-    if "high-intent" in lower_name:
-        return [
-            "Use loyalty offers and product bundles for this group.",
-            "Recommend related products because these users already show purchase intent.",
-            "Keep checkout simple so ready-to-buy users do not drop off.",
-        ]
-
-    if "window" in lower_name:
-        return [
-            "Use retargeting ads for products these users already viewed.",
-            "Add social proof, reviews, and urgency to product pages.",
-            "Test small first-purchase discounts to turn browsing into buying.",
-        ]
-
-    if "premium" in lower_name:
-        return [
-            "Show premium products, warranties, and high-quality collections.",
-            "Focus on quality and brand value instead of only discounts.",
-            "Offer free shipping thresholds or financing to reduce price hesitation.",
-        ]
-
-    if "low-engagement" in lower_name:
-        return [
-            "Improve landing pages so users find relevant products faster.",
-            "Use simple welcome offers to encourage another visit.",
-            "Review traffic sources to avoid spending too much on weak traffic.",
-        ]
-
-    return [
-        "Send category-specific offers based on browsing behavior.",
-        "Use cart reminders and browse-abandon emails.",
-        "Nurture these users toward higher purchase intent over time.",
-    ]
 
 
 # ---------------------------------------------------------------------------
@@ -583,10 +470,10 @@ def create_charts(user_data, summary, cluster_centers, output_folder):
         raise FileNotFoundError("The elbow curve was not created before the chart step.")
 
     cluster_order = summary["cluster"].astype(int).tolist()
-    cluster_names = summary["cluster_name"].tolist()
+    cluster_labels = summary["cluster_label"].tolist()
     color_map = {}
-    for index, name in enumerate(cluster_names):
-        color_map[name] = CLUSTER_COLORS[index % len(CLUSTER_COLORS)]
+    for index, label in enumerate(cluster_labels):
+        color_map[label] = CLUSTER_COLORS[index % len(CLUSTER_COLORS)]
 
     # Chart 1 was already created in make_elbow_curve().
     print(f"Elbow curve already saved: {chart_paths['elbow']}")
@@ -595,7 +482,7 @@ def create_charts(user_data, summary, cluster_centers, output_folder):
     plt.figure(figsize=(7, 6))
     labels = []
     for _, row in summary.iterrows():
-        labels.append(f"C{int(row['cluster'])}: {row['cluster_name']}")
+        labels.append(row["cluster_label"])
 
     plt.pie(
         summary["size"],
@@ -610,7 +497,7 @@ def create_charts(user_data, summary, cluster_centers, output_folder):
     # Chart 3: average conversion rate by cluster
     plt.figure(figsize=(8, 5))
     conversion_values = summary["avg_conversion_rate"] * 100
-    plt.bar(cluster_names, conversion_values, color=[color_map[name] for name in cluster_names])
+    plt.bar(cluster_labels, conversion_values, color=[color_map[label] for label in cluster_labels])
     plt.axhline(conversion_values.mean(), color="gray", linestyle="--", label="Average")
     plt.title("Average Conversion Rate by Cluster")
     plt.ylabel("Conversion rate (%)")
@@ -622,9 +509,9 @@ def create_charts(user_data, summary, cluster_centers, output_folder):
     plt.figure(figsize=(8, 5))
     sns.boxplot(
         data=user_data,
-        x="cluster_name",
+        x="cluster_label",
         y="total_interactions",
-        hue="cluster_name",
+        hue="cluster_label",
         palette=color_map,
         legend=False,
     )
@@ -636,7 +523,7 @@ def create_charts(user_data, summary, cluster_centers, output_folder):
 
     # Chart 5: average product price
     plt.figure(figsize=(8, 5))
-    plt.bar(cluster_names, summary["avg_price"], color=[color_map[name] for name in cluster_names])
+    plt.bar(cluster_labels, summary["avg_price"], color=[color_map[label] for label in cluster_labels])
     plt.title("Average Product Price by Cluster")
     plt.ylabel("Average price ($)")
     plt.xticks(rotation=20, ha="right")
@@ -646,12 +533,12 @@ def create_charts(user_data, summary, cluster_centers, output_folder):
     plt.figure(figsize=(8, 5))
     for cluster in cluster_order:
         cluster_rows = user_data[user_data["cluster"] == cluster]
-        cluster_name = summary.loc[summary["cluster"] == cluster, "cluster_name"].iloc[0]
-        color = color_map[cluster_name]
+        cluster_label = summary.loc[summary["cluster"] == cluster, "cluster_label"].iloc[0]
+        color = color_map[cluster_label]
         plt.scatter(
             cluster_rows["total_interactions"],
             cluster_rows["conversion_rate"] * 100,
-            label=f"C{cluster}: {cluster_name}",
+            label=cluster_label,
             alpha=0.65,
             color=color,
         )
@@ -671,8 +558,8 @@ def create_charts(user_data, summary, cluster_centers, output_folder):
     save_chart(chart_paths["scatter"])
 
     # Chart 7: device distribution
-    device_table = pd.crosstab(user_data["cluster_name"], user_data["primary_device"], normalize="index") * 100
-    device_table = device_table.reindex(cluster_names)
+    device_table = pd.crosstab(user_data["cluster_label"], user_data["primary_device"], normalize="index") * 100
+    device_table = device_table.reindex(cluster_labels)
     device_table.plot(kind="bar", stacked=True, figsize=(9, 5), colormap="Set2")
     plt.title("Device Distribution by Cluster")
     plt.xlabel("")
@@ -682,8 +569,8 @@ def create_charts(user_data, summary, cluster_centers, output_folder):
     save_chart(chart_paths["device"])
 
     # Chart 8: region distribution
-    region_table = pd.crosstab(user_data["cluster_name"], user_data["primary_region"], normalize="index") * 100
-    region_table = region_table.reindex(cluster_names)
+    region_table = pd.crosstab(user_data["cluster_label"], user_data["primary_region"], normalize="index") * 100
+    region_table = region_table.reindex(cluster_labels)
     region_table.plot(kind="bar", stacked=True, figsize=(9, 5), colormap="tab20")
     plt.title("Region Distribution by Cluster")
     plt.xlabel("")
@@ -714,7 +601,7 @@ def create_charts(user_data, summary, cluster_centers, output_folder):
 
     # Standardize these summary metrics so they can be compared in one heatmap.
     heatmap_data = (heatmap_data - heatmap_data.mean()) / heatmap_data.std(ddof=0).replace(0, 1)
-    heatmap_data.index = labels
+    heatmap_data.index = cluster_labels
 
     plt.figure(figsize=(9, 5))
     sns.heatmap(heatmap_data, annot=True, fmt=".2f", cmap="RdYlGn", center=0)
@@ -827,11 +714,6 @@ def make_table(rows, column_widths, styles):
     return table
 
 
-def add_bullet_list(story, items, styles):
-    for item in items:
-        story.append(Paragraph(f"- {item}", styles["Body"]))
-
-
 def add_chart_to_pdf(story, chart_path, caption, styles):
     # Read the image size so it fits nicely on the PDF page.
     with PILImage.open(chart_path) as chart_image:
@@ -868,6 +750,71 @@ def dataset_overview_rows(data, user_data):
     return rows
 
 
+def dataset_column_rows(data):
+    rows = [["Column", "Data type", "Missing values"]]
+
+    for column in data.columns:
+        rows.append([column, str(data[column].dtype), f"{int(data[column].isna().sum()):,}"])
+
+    return rows
+
+
+def format_report_value(value):
+    if pd.isna(value):
+        return ""
+
+    if isinstance(value, pd.Timestamp):
+        return value.isoformat()
+
+    if isinstance(value, (np.integer, int)):
+        return f"{int(value):,}"
+
+    if isinstance(value, (np.floating, float)):
+        return f"{float(value):.3f}".rstrip("0").rstrip(".")
+
+    return str(value)
+
+
+def rows_from_dataframe(dataframe, columns):
+    table = [columns]
+
+    for _, row in dataframe[columns].iterrows():
+        table.append([format_report_value(row[column]) for column in columns])
+
+    return table
+
+
+def final_user_export(user_data):
+    export_columns = ["user_id"] + CLUSTER_FEATURES + ["cluster", "cluster_label"]
+    return user_data[export_columns].copy()
+
+
+def formatted_cluster_summary(summary):
+    display = summary[cluster_summary_columns()].copy()
+
+    display["pct_of_users"] = display["pct_of_users"].map(format_percent)
+    display["avg_conversion_rate"] = display["avg_conversion_rate"].map(format_percent)
+    display["avg_interactions"] = display["avg_interactions"].map(lambda value: f"{value:.2f}")
+    display["avg_time_per_session"] = display["avg_time_per_session"].map(lambda value: f"{value:.2f}")
+    display["avg_price"] = display["avg_price"].map(format_money)
+    display["avg_sessions"] = display["avg_sessions"].map(lambda value: f"{value:.2f}")
+    display["add_to_cart_user_rate"] = display["add_to_cart_user_rate"].map(format_percent)
+
+    return display
+
+
+def formatted_cluster_centers(cluster_centers, summary):
+    center_export = cluster_centers.sort_values("cluster").copy()
+    label_map = summary.set_index("cluster")["cluster_label"].to_dict()
+    center_export["cluster_label"] = center_export["cluster"].map(label_map)
+    center_export = center_export[["cluster", "cluster_label"] + CLUSTER_FEATURES]
+
+    for feature in CLUSTER_FEATURES:
+        center_export[feature] = center_export[feature].map(lambda value: f"{value:.3f}".rstrip("0").rstrip("."))
+
+    return center_export
+
+
 def cluster_metric_rows(summary):
     rows = [
         [
@@ -884,7 +831,7 @@ def cluster_metric_rows(summary):
     for _, row in summary.iterrows():
         rows.append(
             [
-                f"C{int(row['cluster'])}: {row['cluster_name']}",
+                row["cluster_label"],
                 f"{int(row['size']):,} ({format_percent(row['pct_of_users'])})",
                 format_percent(row["avg_conversion_rate"]),
                 f"{row['avg_interactions']:.2f}",
@@ -897,7 +844,17 @@ def cluster_metric_rows(summary):
     return rows
 
 
-def generate_pdf_report(data, user_data, summary, chart_paths, inertias, silhouette, davies_bouldin, output_folder):
+def generate_pdf_report(
+    data,
+    user_data,
+    summary,
+    cluster_centers,
+    chart_paths,
+    inertias,
+    silhouette,
+    davies_bouldin,
+    output_folder,
+):
     print_section("STEP 7: CREATE THE PDF REPORT")
 
     pdf_path = output_folder / "analysis_report.pdf"
@@ -913,53 +870,24 @@ def generate_pdf_report(data, user_data, summary, chart_paths, inertias, silhoue
     )
 
     story = []
-    insights = make_cluster_insights(summary)
 
     # Title page
-    story.append(Spacer(1, 1.7 * inch))
+    story.append(Spacer(1, 2.0 * inch))
     story.append(Paragraph(PROJECT_TITLE, styles["Title"]))
     story.append(Paragraph(PROJECT_SUBTITLE, styles["Subtitle"]))
     story.append(Paragraph(f"Generated on {date.today().isoformat()}", styles["Subtitle"]))
-    story.append(Spacer(1, 0.3 * inch))
-    story.append(
-        Paragraph(
-            "This report uses real e-commerce data to group customers into behavior-based segments.",
-            styles["Body"],
-        )
-    )
-    story.append(PageBreak())
-
-    # Executive summary
-    story.append(Paragraph("1. Executive Summary", styles["Heading"]))
-    story.append(
-        Paragraph(
-            "The program groups users into three customer segments using K-Means clustering. "
-            "Each segment is described with business-friendly statistics, charts, and recommendations.",
-            styles["Body"],
-        )
-    )
-    story.append(Paragraph("Main findings:", styles["Subheading"]))
-    add_bullet_list(story, insights, styles)
     story.append(PageBreak())
 
     # Dataset overview
-    story.append(Paragraph("2. Dataset Overview", styles["Heading"]))
-    story.append(
-        Paragraph(
-            "The dataset contains e-commerce events such as views, clicks, add-to-cart actions, "
-            "purchases, product prices, devices, regions, and traffic sources.",
-            styles["Body"],
-        )
-    )
+    story.append(Paragraph("1. Dataset Overview", styles["Heading"]))
     story.append(make_table(dataset_overview_rows(data, user_data), [2.4 * inch, 4.1 * inch], styles))
     story.append(Spacer(1, 0.15 * inch))
 
     sample_columns = ["session_id", "user_id", "user_action", "category", "price", "device_type", "region"]
     sample_data = data[sample_columns].head(5).copy()
-    sample_data["price"] = sample_data["price"].map(lambda value: f"${value:.2f}")
-    sample_rows = [sample_columns] + sample_data.astype(str).values.tolist()
+    sample_rows = rows_from_dataframe(sample_data, sample_columns)
 
-    story.append(Paragraph("Small sample of the data:", styles["Subheading"]))
+    story.append(Paragraph("Input Data Sample", styles["Subheading"]))
     story.append(
         make_table(
             sample_rows,
@@ -969,143 +897,57 @@ def generate_pdf_report(data, user_data, summary, chart_paths, inertias, silhoue
     )
     story.append(PageBreak())
 
-    # Methodology
-    story.append(Paragraph("3. Methodology", styles["Heading"]))
-    story.append(
-        Paragraph(
-            "K-Means is an unsupervised machine learning method. It finds groups by placing users "
-            "near the cluster center they are most similar to. The algorithm repeats this process "
-            "until the groups stop changing much.",
-            styles["Body"],
-        )
-    )
-    story.append(
-        Paragraph(
-            "StandardScaler was used before K-Means because the features have different scales. "
-            "For example, total time spent can be much larger than conversion rate. Scaling helps "
-            "each feature contribute more fairly to the distance calculation.",
-            styles["Body"],
-        )
-    )
-
-    feature_rows = [["Feature", "Meaning"]]
-    feature_rows.extend(
-        [
-            ["total_interactions", "How many event rows belong to the user."],
-            ["total_time_spent", "Total seconds spent across the user's events."],
-            ["conversion_rate", "Conversions divided by sessions."],
-            ["avg_price", "Average price of products connected to the user."],
-            ["avg_session_length", "Average session length for the user."],
-            ["num_sessions", "Number of unique sessions."],
-            ["count_add_to_cart", "Number of add-to-cart actions."],
-        ]
-    )
-    story.append(make_table(feature_rows, [2.0 * inch, 4.4 * inch], styles))
-    story.append(Spacer(1, 0.15 * inch))
-    story.append(
-        Paragraph(
-            f"The elbow curve tested these k values: {', '.join(str(k) for k in inertias.keys())}. "
-            "The final model uses k=3 because it is simple to explain and gives useful business segments.",
-            styles["Body"],
-        )
-    )
+    story.append(Paragraph("Column Metadata", styles["Heading"]))
+    story.append(make_table(dataset_column_rows(data), [2.7 * inch, 1.9 * inch, 1.4 * inch], styles))
     story.append(PageBreak())
 
-    # Cluster profiles
-    story.append(Paragraph("4. Cluster Profiles", styles["Heading"]))
-    for _, row in summary.iterrows():
-        story.append(Paragraph(f"Cluster {int(row['cluster'])}: {row['cluster_name']}", styles["Subheading"]))
-
-        profile_rows = [
-            ["Metric", "Value"],
-            ["Users", f"{int(row['size']):,} ({format_percent(row['pct_of_users'])})"],
-            ["Average conversion rate", format_percent(row["avg_conversion_rate"])],
-            ["Average interactions", f"{row['avg_interactions']:.2f}"],
-            ["Average time per session", f"{row['avg_time_per_session']:.1f} seconds"],
-            ["Average price", format_money(row["avg_price"])],
-            ["Average sessions", f"{row['avg_sessions']:.2f}"],
-            ["Common device", row["common_device"]],
-            ["Common region", row["common_region"]],
-            ["Common traffic source", row["common_traffic_source"]],
-            ["Common category", row["common_category"]],
-            ["Add-to-cart user rate", format_percent(row["add_to_cart_user_rate"])],
-        ]
-
-        story.append(make_table(profile_rows, [2.2 * inch, 4.2 * inch], styles))
-        story.append(Paragraph("Recommendations:", styles["Subheading"]))
-        add_bullet_list(story, recommendations_for_cluster(row["cluster_name"]), styles)
-        story.append(Spacer(1, 0.12 * inch))
-    story.append(PageBreak())
-
-    # Visualizations
-    story.append(Paragraph("5. Visualizations", styles["Heading"]))
-
-    chart_captions = [
-        ("elbow", "Elbow curve: compares inertia for different values of k."),
-        ("cluster_sizes", "Cluster sizes: shows how users are split across segments."),
-        ("conversion", "Conversion by cluster: compares average conversion rates."),
-        ("interactions", "Interactions by cluster: shows how active users are in each group."),
-        ("price", "Price by cluster: compares average product price."),
-        ("scatter", "Scatter plot: shows interactions and conversion rate together."),
-        ("device", "Device distribution: shows common device types in each segment."),
-        ("region", "Region distribution: shows common regions in each segment."),
-        ("heatmap", "Heatmap: compares standardized cluster metrics."),
+    # Final processed dataset
+    story.append(Paragraph("2. Final Processed Dataset", styles["Heading"]))
+    final_export = final_user_export(user_data)
+    final_preview_columns = [
+        "user_id",
+        "total_interactions",
+        "total_time_spent",
+        "conversion_rate",
+        "avg_price",
+        "avg_session_length",
+        "num_sessions",
+        "count_add_to_cart",
+        "cluster_label",
     ]
-
-    for index, chart_info in enumerate(chart_captions):
-        chart_key, caption = chart_info
-        add_chart_to_pdf(story, chart_paths[chart_key], caption, styles)
-        if index in [1, 3, 5, 7]:
-            story.append(PageBreak())
-
-    story.append(PageBreak())
-
-    # Comparative analysis
-    story.append(Paragraph("6. Comparative Analysis", styles["Heading"]))
-    story.append(
-        Paragraph(
-            "This table puts the main cluster metrics side by side so the segments are easier to compare.",
-            styles["Body"],
-        )
-    )
+    story.append(Paragraph("Final Dataset Sample", styles["Subheading"]))
     story.append(
         make_table(
-            cluster_metric_rows(summary),
-            [1.55 * inch, 1.0 * inch, 0.85 * inch, 0.9 * inch, 0.9 * inch, 0.85 * inch, 0.9 * inch],
+            rows_from_dataframe(final_export.head(5), final_preview_columns),
+            [0.75 * inch, 0.75 * inch, 0.75 * inch, 0.7 * inch, 0.7 * inch, 0.75 * inch, 0.65 * inch, 0.75 * inch, 0.8 * inch],
             styles,
         )
     )
     story.append(PageBreak())
 
-    # Business insights and recommendations
-    story.append(Paragraph("7. Business Insights and Recommendations", styles["Heading"]))
+    # Cluster results
+    story.append(Paragraph("3. Cluster Results", styles["Heading"]))
+    story.append(Paragraph("Cluster Counts and Numeric Summaries", styles["Subheading"]))
     story.append(
-        Paragraph(
-            "The clusters can help the business use different marketing strategies for different users "
-            "instead of treating all customers the same.",
-            styles["Body"],
+        make_table(
+            cluster_metric_rows(summary),
+            [1.15 * inch, 1.0 * inch, 0.85 * inch, 0.9 * inch, 0.9 * inch, 0.85 * inch, 0.9 * inch],
+            styles,
         )
     )
+    story.append(Spacer(1, 0.15 * inch))
 
-    for _, row in summary.iterrows():
-        story.append(Paragraph(f"C{int(row['cluster'])}: {row['cluster_name']}", styles["Subheading"]))
-        add_bullet_list(story, recommendations_for_cluster(row["cluster_name"]), styles)
-
-    story.append(Paragraph("General recommendations:", styles["Subheading"]))
-    add_bullet_list(
-        story,
-        [
-            "Use segment labels in future marketing reports.",
-            "Compare campaign results by segment instead of only using overall averages.",
-            "Retarget users who browse or add to cart but do not purchase.",
-            "Review low-engagement traffic sources to improve acquisition quality.",
-        ],
-        styles,
+    center_columns = ["cluster_label"] + CLUSTER_FEATURES
+    story.append(Paragraph("Cluster Centers", styles["Subheading"]))
+    story.append(
+        make_table(
+            rows_from_dataframe(formatted_cluster_centers(cluster_centers, summary), center_columns),
+            [0.8 * inch, 0.82 * inch, 0.82 * inch, 0.76 * inch, 0.76 * inch, 0.82 * inch, 0.72 * inch, 0.82 * inch],
+            styles,
+        )
     )
-    story.append(PageBreak())
+    story.append(Spacer(1, 0.15 * inch))
 
-    # Technical details
-    story.append(Paragraph("8. Technical Details", styles["Heading"]))
     technical_rows = [
         ["Item", "Value"],
         ["Algorithm", "K-Means clustering"],
@@ -1114,18 +956,34 @@ def generate_pdf_report(data, user_data, summary, chart_paths, inertias, silhoue
         ["Random state", "42"],
         ["n_init", "10"],
         ["Scaling method", "StandardScaler"],
+        ["Elbow k values", ", ".join(str(k) for k in inertias.keys())],
         ["Silhouette score", f"{silhouette:.4f}"],
         ["Davies-Bouldin score", f"{davies_bouldin:.4f}"],
-        ["Main libraries", "pandas, numpy, scikit-learn, matplotlib, seaborn, reportlab, pillow"],
     ]
+    story.append(Paragraph("Algorithm Settings and Scores", styles["Subheading"]))
     story.append(make_table(technical_rows, [2.1 * inch, 4.4 * inch], styles))
-    story.append(
-        Paragraph(
-            "The silhouette score is higher when users fit their assigned clusters well. "
-            "The Davies-Bouldin score is lower when clusters are more compact and separated.",
-            styles["Body"],
-        )
-    )
+    story.append(PageBreak())
+
+    # Visualizations
+    story.append(Paragraph("4. Charts", styles["Heading"]))
+
+    chart_captions = [
+        ("elbow", "Elbow Curve"),
+        ("cluster_sizes", "Cluster Distribution"),
+        ("conversion", "Average Conversion Rate by Cluster"),
+        ("interactions", "Interactions by Cluster"),
+        ("price", "Average Product Price by Cluster"),
+        ("scatter", "Interactions vs Conversion Rate"),
+        ("device", "Device Distribution by Cluster"),
+        ("region", "Region Distribution by Cluster"),
+        ("heatmap", "Standardized Cluster Metrics"),
+    ]
+
+    for index, chart_info in enumerate(chart_captions):
+        chart_key, caption = chart_info
+        add_chart_to_pdf(story, chart_paths[chart_key], caption, styles)
+        if index in [1, 3, 5, 7]:
+            story.append(PageBreak())
 
     document.build(story)
     print(f"Saved PDF report: {pdf_path}")
@@ -1137,32 +995,52 @@ def generate_pdf_report(data, user_data, summary, chart_paths, inertias, silhoue
 # Step 8: save CSV, text summary, and script copy
 # ---------------------------------------------------------------------------
 
-def save_output_files(user_data, summary, insights, output_folder):
+def save_output_files(data, user_data, summary, cluster_centers, output_folder):
     print_section("STEP 8: SAVE OUTPUT FILES")
 
+    final_export = final_user_export(user_data)
+
     user_segments_path = output_folder / "user_segments.csv"
-    user_data.to_csv(user_segments_path, index=False)
-    print(f"Saved user segment CSV: {user_segments_path}")
+    final_export.to_csv(user_segments_path, index=False)
+    print(f"Saved final clustered dataset CSV: {user_segments_path}")
+
+    cluster_summary_csv_path = output_folder / "cluster_summary.csv"
+    summary[cluster_summary_columns()].to_csv(cluster_summary_csv_path, index=False)
+    print(f"Saved cluster summary CSV: {cluster_summary_csv_path}")
+
+    cluster_centers_path = output_folder / "cluster_centers.csv"
+    formatted_cluster_centers(cluster_centers, summary).to_csv(cluster_centers_path, index=False)
+    print(f"Saved cluster centers CSV: {cluster_centers_path}")
 
     summary_path = output_folder / "cluster_summary.txt"
-    text_summary = summary.copy()
-    text_summary["pct_of_users"] = text_summary["pct_of_users"].map(format_percent)
-    text_summary["avg_conversion_rate"] = text_summary["avg_conversion_rate"].map(format_percent)
-    text_summary["avg_price"] = text_summary["avg_price"].map(format_money)
-    text_summary["add_to_cart_user_rate"] = text_summary["add_to_cart_user_rate"].map(format_percent)
+    text_summary = formatted_cluster_summary(summary)
+    text_centers = formatted_cluster_centers(cluster_centers, summary)
+
+    overview_rows = dataset_overview_rows(data, user_data)
+    column_rows = dataset_column_rows(data)
 
     lines = [
         PROJECT_TITLE,
         f"Generated: {date.today().isoformat()}",
         "",
-        "Cluster Statistics",
+        "Dataset Overview",
+        pd.DataFrame(overview_rows[1:], columns=overview_rows[0]).to_string(index=False),
+        "",
+        "Column Metadata",
+        pd.DataFrame(column_rows[1:], columns=column_rows[0]).to_string(index=False),
+        "",
+        "Input Data Sample",
+        data.head(5).to_string(index=False),
+        "",
+        "Final Processed Dataset Sample",
+        final_export.head(5).to_string(index=False),
+        "",
+        "Cluster Counts and Numeric Summaries",
         text_summary.to_string(index=False),
         "",
-        "Top Findings",
+        "Cluster Centers",
+        text_centers.to_string(index=False),
     ]
-
-    for number, insight in enumerate(insights, start=1):
-        lines.append(f"{number}. {insight}")
 
     summary_path.write_text("\n".join(lines), encoding="utf-8")
     print(f"Saved text summary: {summary_path}")
@@ -1177,45 +1055,15 @@ def save_output_files(user_data, summary, insights, output_folder):
     except Exception as error:
         print(f"Warning: could not copy main.py into the output folder: {error}")
 
-    return user_segments_path, summary_path
+    return user_segments_path, cluster_summary_csv_path, cluster_centers_path, summary_path
 
 
-def print_final_summary(summary, insights, output_folder, pdf_path, chart_paths, extra_paths):
+def print_final_summary(summary, output_folder, pdf_path, chart_paths, extra_paths):
     print_section("STEP 9: FINAL CONSOLE SUMMARY")
 
     print("Final cluster table:")
-    final_table = summary[
-        [
-            "cluster",
-            "cluster_name",
-            "size",
-            "pct_of_users",
-            "avg_conversion_rate",
-            "avg_interactions",
-            "avg_time_per_session",
-            "avg_price",
-            "avg_sessions",
-            "common_device",
-            "common_region",
-            "common_traffic_source",
-            "common_category",
-            "add_to_cart_user_rate",
-        ]
-    ].copy()
-
-    final_table["pct_of_users"] = final_table["pct_of_users"].map(format_percent)
-    final_table["avg_conversion_rate"] = final_table["avg_conversion_rate"].map(format_percent)
-    final_table["avg_interactions"] = final_table["avg_interactions"].map(lambda value: f"{value:.2f}")
-    final_table["avg_time_per_session"] = final_table["avg_time_per_session"].map(lambda value: f"{value:.2f}")
-    final_table["avg_price"] = final_table["avg_price"].map(format_money)
-    final_table["avg_sessions"] = final_table["avg_sessions"].map(lambda value: f"{value:.2f}")
-    final_table["add_to_cart_user_rate"] = final_table["add_to_cart_user_rate"].map(format_percent)
-
+    final_table = formatted_cluster_summary(summary)
     print(final_table.to_string(index=False))
-
-    print("\nTop insights:")
-    for number, insight in enumerate(insights, start=1):
-        print(f"{number}. {wrap_text(insight)}")
 
     print("\nFiles created:")
     all_files = [pdf_path]
@@ -1229,7 +1077,7 @@ def print_final_summary(summary, insights, output_folder, pdf_path, chart_paths,
         else:
             print(f"- missing: {file_path}")
 
-    print("\nSUCCESS: Customer segmentation analysis complete.")
+    print("\nSUCCESS: K-Means clustering export complete.")
     print(f"Main PDF report: {pdf_path}")
     print(f"All outputs saved in: {output_folder}")
 
@@ -1251,7 +1099,7 @@ def main():
     user_data, cluster_centers = run_kmeans(user_data, scaled_features, scaler)
 
     summary = make_cluster_summary(user_data)
-    user_data, summary = add_cluster_names(user_data, summary)
+    user_data, summary = add_cluster_labels(user_data, summary)
     print_cluster_summary(summary)
 
     silhouette = silhouette_score(scaled_features, user_data["cluster"])
@@ -1260,12 +1108,12 @@ def main():
     print(f"Davies-Bouldin score: {davies_bouldin:.4f}")
 
     chart_paths = create_charts(user_data, summary, cluster_centers, output_folder)
-    insights = make_cluster_insights(summary)
 
     pdf_path = generate_pdf_report(
         data,
         user_data,
         summary,
+        cluster_centers,
         chart_paths,
         inertias,
         silhouette,
@@ -1273,15 +1121,14 @@ def main():
         output_folder,
     )
 
-    user_segments_path, summary_path = save_output_files(user_data, summary, insights, output_folder)
+    extra_paths = save_output_files(data, user_data, summary, cluster_centers, output_folder)
 
     print_final_summary(
         summary,
-        insights,
         output_folder,
         pdf_path,
         chart_paths,
-        [user_segments_path, summary_path],
+        extra_paths,
     )
 
 
