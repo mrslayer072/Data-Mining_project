@@ -1,653 +1,693 @@
-# Customer Segmentation With K-Means Clustering
+# Data Mining Project: Beginner Guide to User Clustering with K-Means
 
-This project reads ecommerce website activity data from a CSV file, turns many raw website events into one row per customer, scales the numeric customer features, uses K-Means clustering to assign each customer to a cluster, creates charts, and exports factual results.
+This README is a complete beginner-friendly walkthrough of the project.
 
-The project is intentionally written in a direct, beginner-friendly style. It assumes the provided dataset has the expected columns and structure. It does not try to recover from corrupted files, does not use hidden fallback paths, and does not add advice text or manually written interpretations to the exported reports.
+It explains what the project does, how the code works, what every function does, what the generated files mean, and how to run the program.
 
-The exported results contain data-derived information only:
+You do not need to know Python, pandas, matplotlib, seaborn, scikit-learn, or K-Means before reading this guide. Every important idea is explained in simple language.
 
-- samples of the dataset
-- customer-level clustered data
-- cluster labels such as `Cluster 0`, `Cluster 1`, and `Cluster 2`
-- cluster counts
-- cluster centers
-- numeric cluster summaries
-- charts generated from the data
-
-It does not export hardcoded customer names, hardcoded behavior explanations, action sections, or advice text.
-
-## Table Of Contents
+## Table of Contents
 
 1. [Project Overview](#project-overview)
-2. [Absolute Basics](#absolute-basics)
-3. [Libraries Used](#libraries-used)
-4. [Project Files](#project-files)
-5. [Dataset Structure](#dataset-structure)
-6. [Full Data Flow](#full-data-flow)
-7. [Step 1: Data Loading And Missing Data Check](#step-1-data-loading-and-missing-data-check)
-8. [Step 2: Customer-Level Aggregation](#step-2-customer-level-aggregation)
-9. [Step 3: Feature Selection](#step-3-feature-selection)
-10. [Step 4: Feature Scaling](#step-4-feature-scaling)
-11. [Step 5: Elbow Method](#step-5-elbow-method)
-12. [Step 6: K-Means Clustering](#step-6-k-means-clustering)
-13. [Step 7: Cluster Summaries](#step-7-cluster-summaries)
-14. [Step 8: Charts](#step-8-charts)
-15. [Step 9: Exporting Results](#step-9-exporting-results)
-16. [Important Syntax Explained](#important-syntax-explained)
-17. [Output Files](#output-files)
-18. [How To Run The Project](#how-to-run-the-project)
-19. [How To Modify The Project Later](#how-to-modify-the-project-later)
-20. [Final Summary](#final-summary)
+2. [What Problem This Project Solves](#what-problem-this-project-solves)
+3. [What User Clustering Means](#what-user-clustering-means)
+4. [Why K-Means Is Used](#why-k-means-is-used)
+5. [Final Project Output](#final-project-output)
+6. [Project Files and Folders](#project-files-and-folders)
+7. [Dataset Columns](#dataset-columns)
+8. [Beginner Python Concepts Used](#beginner-python-concepts-used)
+9. [Imported Libraries Explained](#imported-libraries-explained)
+10. [Important Constants in the Code](#important-constants-in-the-code)
+11. [Full Code Walkthrough](#full-code-walkthrough)
+12. [K-Means Explained Simply](#k-means-explained-simply)
+13. [Pandas Operations Explained](#pandas-operations-explained)
+14. [Plotting Operations Explained](#plotting-operations-explained)
+15. [Chart Explanations](#chart-explanations)
+16. [PDF Report Explanation](#pdf-report-explanation)
+17. [CSV Output Explanation](#csv-output-explanation)
+18. [How to Run the Project](#how-to-run-the-project)
+19. [How to Inspect Variables in Python Interactive Mode](#how-to-inspect-variables-in-python-interactive-mode)
+20. [Expected Outputs](#expected-outputs)
+21. [Troubleshooting](#troubleshooting)
+22. [Short Summary of the Whole Program](#short-summary-of-the-whole-program)
 
 ## Project Overview
 
-The goal of this project is customer segmentation.
+This project analyzes an e-commerce website dataset.
 
-Customer segmentation means dividing customers into groups based on measurable behavior. In this project, customers are grouped by numeric activity patterns from an ecommerce website, such as:
+The dataset contains many rows of website activity. Each row represents one user action inside a session. Example actions include:
 
-- how many interactions they had
-- how much total time they spent
-- their conversion rate
-- their average viewed or purchased price
-- their average session length
-- how many sessions they had
-- how many times they added items to cart
+- viewing a product
+- clicking something
+- adding a product to cart
+- buying a product
+- dropping off
+- adding a product to a wishlist
 
-The project uses K-Means clustering. K-Means is an unsupervised machine learning algorithm. "Unsupervised" means the dataset does not already contain the correct answer. The code is not told "this customer belongs to group A" or "this customer belongs to group B". Instead, K-Means looks at the numeric feature values and finds groups of customers that are close to each other.
+The project turns this raw activity data into user-level data. That means it changes the dataset from "many rows of actions" into "one row per user".
 
-The final cluster labels are algorithmic labels only:
+After that, the project uses K-Means clustering to group similar users together.
+
+The project also creates:
+
+- charts
+- CSV output files
+- a PDF report
+
+## What Problem This Project Solves
+
+Raw website data can be hard to understand.
+
+For example, one user might have several rows because they viewed several products. Another user might have only one row. A business may want to answer questions like:
+
+- Which users interact a lot?
+- Which users convert into buyers?
+- Which users spend more time on the site?
+- Which users look at more expensive products?
+- Are there groups of users with similar behavior?
+
+This project solves that problem by creating user segments.
+
+A user segment is a group of users who behave in a similar way.
+
+For example:
+
+| User group | Possible meaning |
+| --- | --- |
+| Cluster 0 | Users who browse a little and do not buy |
+| Cluster 1 | Users who interact a lot |
+| Cluster 2 | Users with high conversion rate |
+| Cluster 3 | Users who view higher-priced products |
+
+The exact meaning of each cluster depends on the data and the chosen `k` value.
+
+## What User Clustering Means
+
+Clustering means grouping similar things together.
+
+In this project, the "things" are users.
+
+Each user is described with numeric features such as:
+
+- total interactions
+- total time spent
+- conversion rate
+- average product price
+- average session length
+- number of sessions
+- number of add-to-cart actions
+
+K-Means compares users using these numbers.
+
+Users with similar numbers are placed into the same cluster.
+
+Example:
 
 ```text
-Cluster 0
-Cluster 1
-Cluster 2
+User A: high interaction, high time spent, no purchase
+User B: high interaction, high time spent, no purchase
+User C: low interaction, low time spent, purchase
 ```
 
-These labels are not business names. They do not automatically describe customer value or customer behavior. A cluster label only means the algorithm placed those customers in the same numeric group.
+User A and User B may be placed into the same cluster because they behave similarly.
 
-## Absolute Basics
+## Why K-Means Is Used
 
-### What Is A CSV File?
+K-Means is a simple and common clustering algorithm.
 
-A CSV file is a plain text file that stores table data.
+It is useful when:
 
-CSV stands for comma-separated values. Each row is usually one line of text. Values inside the row are separated by commas.
+- you have numeric data
+- you want to divide rows into groups
+- you choose how many groups you want
+
+In this project, K-Means is used because the code creates numeric user features first.
+
+The user chooses the number of clusters by typing a value for `k`:
+
+```python
+k = int(input("Enter the number of clusters (k): "))
+```
+
+Then the program runs:
+
+```python
+kmeans = KMeans(n_clusters=k, init="k-means++", random_state=42, n_init=10)
+```
+
+That line creates a K-Means model using the number of clusters entered by the user.
+
+## Final Project Output
+
+After the script runs, the main output folder is:
+
+```text
+output/
+```
+
+The project creates these important files:
+
+| File | Meaning |
+| --- | --- |
+| `output/analysis_report.pdf` | PDF report with final dataset sample, cluster results, algorithm settings, and charts |
+| `output/user_segments.csv` | Final user-level dataset with cluster assignment |
+| `output/cluster_summary.csv` | Summary of each cluster |
+| `output/cluster_centers.csv` | Center point of each cluster in original feature scale |
+| `output/elbow_curve.png` | Elbow curve chart |
+| `output/cluster_sizes.png` | Pie chart of user counts per cluster |
+| `output/conversion_by_cluster.png` | Bar chart of conversion rate per cluster |
+| `output/interactions_by_cluster.png` | Boxplot of interactions per cluster |
+| `output/price_by_cluster.png` | Bar chart of average product price per cluster |
+| `output/device_distribution.png` | Stacked bar chart of device percentages per cluster |
+| `output/region_distribution.png` | Stacked bar chart of region percentages per cluster |
+
+## Project Files and Folders
+
+The project contains these important files and folders.
+
+| Path | What it is |
+| --- | --- |
+| `main.py` | Main Python program. This is the file you run. |
+| `e-commerce website data sheet.csv` | Input dataset used by the program. |
+| `requirements.txt` | List of Python packages needed by the project. |
+| `README.md` | This beginner tutorial. |
+| `DOCUMENTATION.md` | Small file that points readers to `README.md`. |
+| `order.md` | Planning notes for the project. Some notes are older than the current code. |
+| `.gitignore` | Tells Git which temporary files to ignore. |
+| `.gitattributes` | Tells Git how to treat text and binary files. |
+| `output/` | Folder where generated files are saved. |
+| `output/__pycache__/` | Temporary Python cache folder. It is not an important project output. |
+
+## Dataset Columns
+
+The input CSV file is:
+
+```text
+e-commerce website data sheet.csv
+```
+
+The current dataset has:
+
+- 2,999 rows
+- 18 columns
+- 499 unique users
+- 513 unique sessions
+
+The columns are:
+
+| Column | Beginner meaning |
+| --- | --- |
+| `session_id` | ID for one visit/session on the website |
+| `user_id` | ID for the user |
+| `timestamp_utc` | Time when the action happened |
+| `event_index` | Order of the event inside a session |
+| `user_action` | What the user did, such as `view`, `click`, or `purchase` |
+| `product_id` | ID of the product |
+| `category` | Product category |
+| `brand` | Product brand |
+| `price` | Product price |
+| `channel` | Broad channel, such as app or web |
+| `device_type` | Device type, such as desktop, tablet, android, or ios |
+| `region` | Country or region code |
+| `traffic_source` | How the user arrived, such as organic, email, or paid search |
+| `time_spent_sec` | Time spent on this event, in seconds |
+| `session_length` | Number of events in the session |
+| `interaction_count` | Event count/order for the interaction |
+| `is_conversion` | `1` if the event is a conversion, otherwise `0` |
+| `drop_off_flag` | `1` if the user dropped off, otherwise `0` |
+
+The code groups this raw event data into one row per user.
+
+## Beginner Python Concepts Used
+
+This section explains the Python ideas used in the project.
+
+### What is Python?
+
+Python is a programming language.
+
+This project uses Python to:
+
+- read a CSV file
+- calculate user-level columns
+- run K-Means clustering
+- make charts
+- export files
+- create a PDF report
+
+### What is a variable?
+
+A variable is a name that stores a value.
 
 Example:
 
-```csv
-user_id,session_id,price,user_action
-U001,S001,29.99,view
-U001,S001,29.99,add_to_cart
-U002,S002,15.50,view
+```python
+OUTPUT_DIR = PROJECT_DIR / "output"
 ```
 
-This CSV has:
+Here, `OUTPUT_DIR` stores the path to the output folder.
 
-- 4 columns: `user_id`, `session_id`, `price`, `user_action`
-- 3 data rows
-- one header row at the top
+### What is a function?
 
-The header row names the columns.
+A function is a reusable block of code.
 
-### What Is A Dataset?
-
-A dataset is a collection of data used for analysis.
-
-In this project, the dataset is ecommerce website activity data. Each row describes one recorded event or interaction, such as a customer viewing a product, clicking something, adding an item to cart, or making a purchase.
-
-### What Are Rows And Columns?
-
-A table is made from rows and columns.
-
-Rows go across the table. Columns go down the table.
+It has a name.
 
 Example:
 
-| user_id | session_id | user_action | price |
-|---|---|---|---:|
-| U001 | S001 | view | 29.99 |
-| U001 | S001 | add_to_cart | 29.99 |
-| U002 | S002 | view | 15.50 |
-
-In this example:
-
-- each row is one website event
-- `user_id` is a column
-- `session_id` is a column
-- `user_action` is a column
-- `price` is a column
-
-### What Is A DataFrame?
-
-A DataFrame is pandas' main table object.
-
-You can think of a DataFrame as a spreadsheet inside Python. It has:
-
-- rows
-- columns
-- column names
-- values
-
-When this project runs:
-
 ```python
-data = pd.read_csv(DATA_FILE)
+def load_data():
+    ...
 ```
 
-pandas reads the CSV file and returns a DataFrame. The variable `data` stores that DataFrame.
+This creates a function named `load_data`.
 
-### What Is Customer Segmentation?
-
-Customer segmentation means grouping customers by similarities.
-
-For example, imagine three customers:
-
-| user_id | total_interactions | total_time_spent | conversion_rate |
-|---|---:|---:|---:|
-| U001 | 30 | 600 | 0.30 |
-| U002 | 28 | 580 | 0.25 |
-| U003 | 3 | 40 | 0.00 |
-
-Customers `U001` and `U002` look similar because they both have many interactions and high time spent. Customer `U003` looks different. A clustering algorithm may place `U001` and `U002` in one cluster and `U003` in another.
-
-### What Is Clustering?
-
-Clustering is the process of grouping rows based on similarity.
-
-The algorithm looks at numbers. Rows with similar numbers are placed closer together. Rows with very different numbers are placed farther apart.
-
-In this project, each customer becomes one row, and the clustering algorithm groups those customer rows.
-
-### What Is K-Means?
-
-K-Means is a clustering algorithm.
-
-The "K" means the number of clusters you ask for. This project uses:
+Later, the code can run that function with:
 
 ```python
-n_clusters=3
+data = load_data()
 ```
 
-That means K-Means will create 3 clusters.
+### What is a parameter?
 
-The word "means" refers to averages. K-Means creates cluster centers. Each center is like the average point of one cluster. The algorithm repeatedly:
+A parameter is an input that a function receives.
 
-1. places customers near the closest cluster center
-2. recalculates the centers
-3. repeats until the clusters settle
-
-A simple example with one feature:
-
-| customer | interactions |
-|---|---:|
-| A | 2 |
-| B | 3 |
-| C | 30 |
-| D | 32 |
-
-If `K=2`, K-Means may create:
-
-- one cluster around 2 and 3
-- one cluster around 30 and 32
-
-Real K-Means usually uses several features at the same time, not just one.
-
-### What Is Unsupervised Learning?
-
-Machine learning can be supervised or unsupervised.
-
-Supervised learning uses known answers during training. For example, a dataset might already say whether each email is spam or not spam.
-
-Unsupervised learning does not use known answers. The algorithm searches for patterns by itself.
-
-This project is unsupervised because the dataset does not already say which customer belongs to which segment.
-
-### What Are Features?
-
-Features are the input columns used by the machine learning algorithm.
-
-In this project, the K-Means features are:
+Example:
 
 ```python
-CLUSTER_FEATURES = [
-    "total_interactions",
-    "total_time_spent",
-    "conversion_rate",
-    "avg_price",
-    "avg_session_length",
-    "num_sessions",
-    "count_add_to_cart",
+def percent(value):
+```
+
+Here, `value` is the parameter.
+
+When the function is called, Python gives it a real value.
+
+### What does `return` mean?
+
+`return` sends a result back from a function.
+
+Example:
+
+```python
+return data
+```
+
+This means the function gives `data` back to the part of the program that called it.
+
+### What does `print()` do?
+
+`print()` shows text in the terminal.
+
+Example:
+
+```python
+print("Cluster sizes:")
+```
+
+This prints:
+
+```text
+Cluster sizes:
+```
+
+### What does `input()` do?
+
+`input()` asks the user to type something.
+
+In this project:
+
+```python
+k = int(input("Enter the number of clusters (k): "))
+```
+
+This asks:
+
+```text
+Enter the number of clusters (k):
+```
+
+The user types a number, such as:
+
+```text
+6
+```
+
+Then `int(...)` converts the typed text into an integer number.
+
+### What is a list?
+
+A list stores multiple values in order.
+
+Example:
+
+```python
+NUMERIC_COLUMNS = [
+    "price",
+    "time_spent_sec",
+    "session_length",
 ]
 ```
 
-These are numeric columns created after grouping events by `user_id`.
+The code uses lists to store column names and chart colors.
 
-### Why Numeric Features Are Used
+### What is a dictionary?
 
-K-Means measures distance.
-
-Distance works naturally with numbers:
-
-```text
-distance between 10 and 12 = small
-distance between 10 and 100 = large
-```
-
-But distance does not naturally work with raw words:
-
-```text
-distance between "android" and "ios" = ?
-distance between "Groceries" and "Electronics" = ?
-```
-
-Because of that, this project sends only numeric features into K-Means.
-
-### What Is Scaling?
-
-Scaling means changing numeric columns so they are on a comparable scale.
+A dictionary stores pairs of keys and values.
 
 Example:
 
-| feature | possible values |
-|---|---:|
-| total_time_spent | 10 to 5000 |
-| conversion_rate | 0 to 1 |
-
-Without scaling, `total_time_spent` has much larger numbers than `conversion_rate`. K-Means could pay too much attention to the larger-number column just because its units are larger.
-
-Scaling fixes this by converting the values into standardized values.
-
-This project uses:
-
 ```python
-StandardScaler()
+CHART_FILES = {
+    "elbow": "elbow_curve.png",
+    "cluster_sizes": "cluster_sizes.png",
+}
 ```
 
-StandardScaler changes each feature so it has roughly:
+In this example:
 
-- average value near 0
-- standard deviation near 1
+- `"elbow"` is a key
+- `"elbow_curve.png"` is the value
 
-You do not need advanced math to understand the purpose. The main idea is: scaling makes columns more fair to compare.
+The code uses dictionaries to map short chart names to file names.
 
-### What Does Clustering Output Mean?
+### What is a loop?
 
-After K-Means runs, each customer receives a cluster number.
+A loop repeats code.
 
 Example:
 
-| user_id | total_interactions | conversion_rate | cluster | cluster_label |
-|---|---:|---:|---:|---|
-| U001 | 30 | 0.30 | 0 | Cluster 0 |
-| U002 | 3 | 0.00 | 1 | Cluster 1 |
-| U003 | 15 | 0.10 | 2 | Cluster 2 |
-
-The number itself is only an ID. `Cluster 0` is not automatically better or worse than `Cluster 1`. It is simply one group found by the algorithm.
-
-## Libraries Used
-
-The project uses several Python libraries. A library is code written by other developers that you import and use instead of writing everything yourself.
-
-### pathlib And Path
-
-`pathlib` is a standard Python library for working with file paths.
-
-This project imports:
-
 ```python
-from pathlib import Path
+for k in range(2, 7):
 ```
 
-`Path` helps build file locations in a cleaner way than writing long strings manually.
+This runs the same block of code for:
 
-The project uses:
+```text
+2, 3, 4, 5, 6
+```
+
+The project uses loops to:
+
+- convert numeric columns
+- test different K-Means `k` values
+- build table rows for the PDF
+- add charts to the PDF
+
+### What is a lambda function?
+
+A lambda function is a small one-line function.
+
+Example from the project:
 
 ```python
-PROJECT_DIR = Path(__file__).resolve().parent
+lambda value: f"Cluster {value}"
 ```
 
 This means:
 
-- `__file__` is the current Python file
-- `Path(__file__)` turns that file location into a Path object
-- `.resolve()` converts it into an absolute path
-- `.parent` gets the folder that contains the file
-
-So `PROJECT_DIR` becomes the folder where `main.py` is located.
-
-Then the project builds paths like this:
-
-```python
-DATA_FILE = PROJECT_DIR / "e-commerce website data sheet.csv"
-OUTPUT_DIR = PROJECT_DIR / "output"
+```text
+Take a value and turn it into text like "Cluster 0".
 ```
 
-The `/` operator is special for `Path` objects. It joins paths.
-
-Example:
+Another example:
 
 ```python
-PROJECT_DIR / "output"
+lambda column: (column > 0).mean()
 ```
 
-means "the output folder inside the project folder".
+This means:
 
-### shutil
+```text
+For a column, check which values are greater than 0, then calculate the average of True/False results.
+```
 
-`shutil` is a standard Python library for file operations.
+Because Python treats `True` like `1` and `False` like `0`, this calculates a rate.
 
-This project uses it to copy the current script into the output folder:
+### What is a DataFrame?
+
+A DataFrame is a table of data.
+
+It is like a spreadsheet inside Python.
+
+It has:
+
+- rows
+- columns
+- values inside cells
+
+This project uses pandas DataFrames for:
+
+- raw CSV data
+- user-level data
+- cluster summaries
+- cluster centers
+
+### What is a column?
+
+A column is one vertical field in a table.
+
+For example, in the dataset:
+
+```text
+price
+user_id
+device_type
+region
+```
+
+are columns.
+
+In pandas, you can select a column like this:
 
 ```python
-shutil.copy2(Path(__file__).resolve(), OUTPUT_DIR / "main.py")
+data["price"]
 ```
 
-That creates an exported copy of the script that produced the results.
+## Imported Libraries Explained
 
-### date
+The top of `main.py` imports libraries.
 
-The project imports:
+An import brings outside code into your program so you can use it.
+
+### `datetime.date`
 
 ```python
 from datetime import date
 ```
 
-`date.today()` is used in the generated PDF report to show when the report was created.
+`datetime` is Python's date and time library.
 
-### pandas
-
-pandas is the main data table library used by this project.
-
-The project imports it like this:
+This project imports `date` so the PDF can show the date when it was created:
 
 ```python
-import pandas as pd
+date.today().isoformat()
 ```
 
-`pd` is a short nickname. Instead of typing `pandas.read_csv()`, the code can type:
+### `pathlib.Path`
 
 ```python
-pd.read_csv()
+from pathlib import Path
 ```
 
-pandas is used to:
+`pathlib` helps Python work with file and folder paths.
 
-- read the CSV file
-- store the dataset as a DataFrame
-- count missing values
-- convert numeric columns
-- group rows by `user_id`
-- calculate sums, means, and counts
-- create cross-tab tables
-- export CSV files
+This project uses `Path` to find:
 
-### numpy
+- the project folder
+- the CSV file
+- the output folder
+- output file paths
 
-NumPy is a numeric computing library.
+Example:
 
-The project imports:
+```python
+PROJECT_DIR = Path(__file__).resolve().parent
+```
+
+### `matplotlib`
+
+```python
+import matplotlib
+```
+
+Matplotlib is a chart-making library.
+
+This project uses:
+
+```python
+matplotlib.use("Agg")
+```
+
+`Agg` lets matplotlib save charts as image files without opening a window.
+
+That is useful for scripts that only need PNG files.
+
+### `matplotlib.pyplot as plt`
+
+```python
+import matplotlib.pyplot as plt
+```
+
+`pyplot` is the part of matplotlib used to create charts.
+
+`plt` is a short alias.
+
+Instead of writing:
+
+```python
+matplotlib.pyplot.figure()
+```
+
+the code can write:
+
+```python
+plt.figure()
+```
+
+This project uses `plt` for line charts, pie charts, bar charts, labels, saving charts, and closing charts.
+
+### `numpy as np`
 
 ```python
 import numpy as np
 ```
 
-This project uses NumPy for numeric operations such as creating chart positions:
+NumPy is a numeric computing library.
+
+`np` is its common short alias.
+
+This project uses NumPy mainly for type checks inside `simple_value()`:
 
 ```python
-x_positions = np.arange(len(summary))
+np.integer
+np.floating
 ```
 
-`np.arange()` creates an array of numbers. If the summary has 3 rows, it creates:
+That helps the PDF formatting code recognize NumPy numbers.
 
-```text
-[0, 1, 2]
-```
-
-These numbers can be used as positions on a chart.
-
-### matplotlib
-
-Matplotlib is a charting library.
-
-The project imports:
+### `pandas as pd`
 
 ```python
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+import pandas as pd
 ```
 
-`matplotlib.use("Agg")` tells matplotlib to create image files without needing a visible desktop window. This is useful when the code saves charts as PNG files.
+pandas is a data analysis library.
 
-`pyplot` is imported as `plt`. It provides chart functions like:
+`pd` is its common short alias.
 
-```python
-plt.figure()
-plt.plot()
-plt.bar()
-plt.savefig()
-plt.close()
-```
+This project uses pandas to:
 
-### seaborn
+- read the CSV
+- store data in DataFrames
+- group rows by user
+- calculate summaries
+- create crosstab tables
+- save CSV output files
 
-Seaborn is another charting library built on top of matplotlib.
-
-The project imports:
+### `seaborn as sns`
 
 ```python
 import seaborn as sns
 ```
 
-Seaborn makes some statistical charts easier and cleaner. This project uses it for charts such as boxplots.
+seaborn is a charting library built on top of matplotlib.
 
-### Pillow
+`sns` is its common short alias.
 
-Pillow is an image library.
+This project uses seaborn for:
 
-The project imports:
+- chart styling
+- boxplots
+
+### `PIL.Image as PILImage`
 
 ```python
 from PIL import Image as PILImage
 ```
 
-The generated PDF needs chart images to fit neatly on the page. Pillow is used to read image dimensions before placing charts into the PDF.
+Pillow is an image library.
 
-### ReportLab
+It provides `PIL.Image`.
 
-ReportLab is a library for creating PDF files with Python.
+This project renames it to `PILImage` so it does not conflict with ReportLab's `Image` class.
 
-This project uses ReportLab to create:
+The code uses `PILImage.open(path)` to read chart image sizes before inserting charts into the PDF.
 
-```text
-output/analysis_report.pdf
-```
+### ReportLab imports
 
-ReportLab provides objects such as:
+ReportLab creates PDF files.
 
-- `SimpleDocTemplate` for building the PDF file
-- `Paragraph` for text
-- `Table` for tables
-- `Image` for chart images
-- `Spacer` for spacing
-- `PageBreak` for starting a new page
+The project imports several ReportLab tools:
 
-The PDF contains factual sections only: dataset overview, previews, cluster summaries, cluster centers, algorithm settings, and charts.
+| Import | What it does |
+| --- | --- |
+| `colors` | Lets the code use colors in PDF tables and text |
+| `TA_CENTER` | Centers text in PDF styles |
+| `letter` | Sets the PDF page size to letter |
+| `ParagraphStyle` | Creates custom text styles |
+| `getSampleStyleSheet` | Gives default PDF styles |
+| `inch` | Lets the code size things in inches |
+| `Image` | Adds images to the PDF |
+| `PageBreak` | Starts a new PDF page |
+| `Paragraph` | Adds text paragraphs to the PDF |
+| `SimpleDocTemplate` | Creates the PDF document |
+| `Spacer` | Adds blank space |
+| `Table` | Adds tables |
+| `TableStyle` | Styles tables |
 
-### scikit-learn
-
-scikit-learn is a machine learning library.
-
-This project uses:
+### `KMeans`
 
 ```python
 from sklearn.cluster import KMeans
+```
+
+scikit-learn is a machine learning library.
+
+`KMeans` is the clustering algorithm used by this project.
+
+### `StandardScaler`
+
+```python
 from sklearn.preprocessing import StandardScaler
 ```
 
-`StandardScaler` scales numeric features.
+`StandardScaler` changes numeric columns so they are on a similar scale.
 
-`KMeans` performs the clustering.
+This matters because K-Means compares distances between numbers.
 
-## Project Files
+Without scaling, a large-number column like `total_time_spent` could dominate a smaller-number column like `conversion_rate`.
 
-The important project files are:
+## Important Constants in the Code
 
-| Path | Purpose |
-|---|---|
-| `main.py` | Main Python script. Runs the full pipeline. |
-| `e-commerce website data sheet.csv` | Input dataset. |
-| `output/` | Folder where generated charts, CSVs, text, PDF, and script copy are saved. |
-| `README.md` | This documentation. |
+Constants are variables written near the top of the file that the rest of the program uses.
 
-The project directly loads this expected dataset file:
+They are not truly locked, but programmers often use uppercase names for values that should usually stay the same.
+
+### `PROJECT_DIR`
+
+```python
+PROJECT_DIR = Path(__file__).resolve().parent
+```
+
+This stores the folder where `main.py` is located.
+
+### `DATA_FILE`
 
 ```python
 DATA_FILE = PROJECT_DIR / "e-commerce website data sheet.csv"
 ```
 
-It does not search for multiple alternate filenames. If the expected file is missing, Python/pandas will fail naturally.
+This stores the path to the input CSV file.
 
-## Dataset Structure
-
-The input dataset is event-level ecommerce data.
-
-Event-level means one row is one website event, not one customer.
-
-A simplified example:
-
-| session_id | user_id | user_action | price | time_spent_sec | is_conversion |
-|---|---|---|---:|---:|---:|
-| S001 | U001 | view | 19.99 | 12 | 0 |
-| S001 | U001 | add_to_cart | 19.99 | 20 | 0 |
-| S001 | U001 | purchase | 19.99 | 30 | 1 |
-| S002 | U002 | view | 49.99 | 10 | 0 |
-
-The real dataset contains columns such as:
-
-| Column | Meaning |
-|---|---|
-| `session_id` | ID for a browsing session. |
-| `user_id` | ID for the customer/user. |
-| `timestamp_utc` | Time when the event happened, stored in UTC time. |
-| `event_index` | Order number of the event inside a session. |
-| `user_action` | Action such as view, click, add_to_cart, or purchase. |
-| `product_id` | ID of the product involved in the event. |
-| `category` | Product category. |
-| `brand` | Product brand. |
-| `price` | Product price. |
-| `channel` | Access channel such as app or web. |
-| `device_type` | Device type such as android, ios, desktop, or tablet. |
-| `region` | User region. |
-| `traffic_source` | How the user arrived, such as organic or ads. |
-| `time_spent_sec` | Time spent on the event or page. |
-| `session_length` | Length/count measure for the session. |
-| `interaction_count` | Count/order measure for interactions. |
-| `is_conversion` | `1` if the event is a conversion, otherwise `0`. |
-| `drop_off_flag` | `1` if the event is marked as a drop-off, otherwise `0`. |
-
-### What UTC Timestamps Mean
-
-UTC is a standard worldwide time reference.
-
-A timestamp like:
-
-```text
-2026-03-03 20:07:19+00:00
-```
-
-means the time is stored with a `+00:00` UTC offset. This is useful because users may come from different regions. UTC keeps all times in one consistent time zone.
-
-The current simplified pipeline does not need to do advanced timestamp feature engineering. The timestamp column is part of the input data, but the clustering features come from numeric customer behavior columns.
-
-## Full Data Flow
-
-The whole project moves data through these stages:
-
-```text
-CSV file
-  -> pandas DataFrame
-  -> missing data check
-  -> numeric conversion
-  -> group rows by user_id
-  -> customer-level DataFrame
-  -> selected numeric features
-  -> scaled numeric features
-  -> elbow chart
-  -> K-Means clustering
-  -> cluster labels
-  -> cluster summaries
-  -> charts
-  -> exported CSV, PNG, and PDF files
-```
-
-The most important transformation is this:
-
-```text
-many event rows per customer
-  -> one customer row per customer
-```
-
-K-Means clusters customers, not individual raw events. That is why aggregation by `user_id` is necessary.
-
-## Step 1: Data Loading And Missing Data Check
-
-The first step loads the CSV file and performs a simple missing data check.
-
-The relevant code is:
+### `OUTPUT_DIR`
 
 ```python
-def load_data():
-    print_section("Step 1: Load data")
-
-    data = pd.read_csv(DATA_FILE)
-
-    for column in NUMERIC_COLUMNS:
-        data[column] = pd.to_numeric(data[column])
-
-    if data.isna().sum().sum() > 0:
-        raise ValueError("Missing data found.")
-
-    return data
+OUTPUT_DIR = PROJECT_DIR / "output"
 ```
 
-### Line-By-Line Explanation
+This stores the path to the output folder.
 
-```python
-def load_data():
-```
-
-This defines a function named `load_data`.
-
-A function is a reusable block of code. When the program calls `load_data()`, Python runs the code inside this function.
-
-```python
-print_section("Step 1: Load data")
-```
-
-This prints a simple console heading so the user can see which step is running.
-
-```python
-data = pd.read_csv(DATA_FILE)
-```
-
-This loads the CSV file.
-
-- `pd` means pandas.
-- `read_csv` is a pandas function that reads CSV files.
-- `DATA_FILE` stores the path to the CSV file.
-- The returned DataFrame is stored in the variable `data`.
-
-If the CSV file does not exist or cannot be read, pandas raises an error. The project does not hide that error with recovery logic.
-
-```python
-for column in NUMERIC_COLUMNS:
-```
-
-This loop goes through each column name in the `NUMERIC_COLUMNS` list.
-
-The list is:
+### `NUMERIC_COLUMNS`
 
 ```python
 NUMERIC_COLUMNS = [
@@ -660,237 +700,15 @@ NUMERIC_COLUMNS = [
 ]
 ```
 
-Each loop pass stores one column name in the variable `column`.
+These columns should contain numbers.
+
+The code converts them with:
 
 ```python
-data[column] = pd.to_numeric(data[column])
+pd.to_numeric(...)
 ```
 
-This converts the column to numeric values.
-
-- `data[column]` selects one column from the DataFrame.
-- `pd.to_numeric(...)` converts values to numbers.
-- The result is assigned back into the same column.
-
-The code assumes the provided dataset has valid numeric values. If invalid numeric data is found, pandas raises an error instead of silently filling values with zero.
-
-```python
-if data.isna().sum().sum() > 0:
-    raise ValueError("Missing data found.")
-```
-
-This checks whether any missing value exists anywhere in the DataFrame.
-
-- `data.isna()` creates a True/False table where `True` means the value is missing.
-- `.sum().sum()` reduces that True/False table into one total value for the yes/no check.
-- `> 0` means at least one missing value exists.
-- `raise ValueError(...)` stops the program immediately.
-
-The error message is intentionally generic:
-
-```text
-Missing data found.
-```
-
-The program stops with only this generic error.
-
-Finally:
-
-```python
-return data
-```
-
-This sends the loaded DataFrame back to the rest of the program.
-
-### What Step 1 Does Not Do
-
-Step 1 does not print:
-
-- full summary statistics
-- dataset shape
-- all column names
-- all data types
-- conversion rate
-- drop-off rate
-
-Step 1 is intentionally simple. It loads the data, converts known numeric columns, stops if any missing data exists, and returns the DataFrame only when the data passes that check.
-
-## Step 2: Customer-Level Aggregation
-
-The raw CSV is event-level data. That means one customer can appear in many rows.
-
-Example:
-
-| user_id | session_id | user_action | time_spent_sec |
-|---|---|---|---:|
-| U001 | S001 | view | 10 |
-| U001 | S001 | click | 8 |
-| U001 | S002 | view | 14 |
-| U002 | S003 | view | 5 |
-
-K-Means needs one row per customer. So the project groups rows by `user_id`.
-
-After aggregation:
-
-| user_id | total_interactions | total_time_spent | num_sessions |
-|---|---:|---:|---:|
-| U001 | 3 | 32 | 2 |
-| U002 | 1 | 5 | 1 |
-
-### Main Aggregation Code
-
-The project uses:
-
-```python
-user_data = data.groupby("user_id").agg(
-    total_conversions=("is_conversion", "sum"),
-    avg_price=("price", "mean"),
-    total_interactions=("session_id", "size"),
-    total_time_spent=("time_spent_sec", "sum"),
-    num_sessions=("session_id", "nunique"),
-    primary_category=("category", common_value),
-    primary_device=("device_type", common_value),
-    primary_region=("region", common_value),
-    primary_source=("traffic_source", common_value),
-    primary_channel=("channel", common_value),
-).reset_index()
-```
-
-### What `groupby("user_id")` Means
-
-`groupby("user_id")` tells pandas:
-
-"Put all rows with the same user_id together."
-
-Example groups:
-
-```text
-U001 -> all rows for U001
-U002 -> all rows for U002
-U003 -> all rows for U003
-```
-
-### What `.agg()` Means
-
-`.agg()` means aggregate.
-
-Aggregation means turning multiple rows into one result.
-
-Examples:
-
-- sum all conversion values
-- calculate mean price
-- count rows
-- count unique sessions
-- choose the most common device
-
-### Explanation Of Each Aggregated Column
-
-```python
-total_conversions=("is_conversion", "sum")
-```
-
-For each user, add up the `is_conversion` column.
-
-If a user has:
-
-```text
-0, 0, 1, 0
-```
-
-the sum is:
-
-```text
-1
-```
-
-So the user had one conversion.
-
-```python
-avg_price=("price", "mean")
-```
-
-For each user, calculate the average price.
-
-`mean` means arithmetic average.
-
-```python
-total_interactions=("session_id", "size")
-```
-
-For each user, count how many rows they have.
-
-`size` counts rows in the group.
-
-```python
-total_time_spent=("time_spent_sec", "sum")
-```
-
-For each user, add up all time spent values.
-
-```python
-num_sessions=("session_id", "nunique")
-```
-
-For each user, count unique session IDs.
-
-`nunique` means number of unique values.
-
-If a user has session IDs:
-
-```text
-S001, S001, S002
-```
-
-then `nunique` is:
-
-```text
-2
-```
-
-```python
-primary_category=("category", common_value)
-```
-
-For each user, choose the most common category.
-
-The helper function is:
-
-```python
-def common_value(series):
-    return series.mode().iloc[0]
-```
-
-`mode()` returns the most frequent value.
-
-`.iloc[0]` selects the first result.
-
-The same idea is used for:
-
-- primary device
-- primary region
-- primary traffic source
-- primary channel
-
-### Why `.reset_index()` Is Used
-
-After `groupby`, pandas often puts the grouping column in the index.
-
-The index is like row labels. For this project, it is easier to keep `user_id` as a regular column.
-
-This does that:
-
-```python
-.reset_index()
-```
-
-So the output DataFrame has a normal `user_id` column again.
-
-## Step 3: Feature Selection
-
-K-Means does not use every column. It only uses selected numeric feature columns.
-
-The project defines them in one list:
+### `CLUSTER_FEATURES`
 
 ```python
 CLUSTER_FEATURES = [
@@ -904,299 +722,1032 @@ CLUSTER_FEATURES = [
 ]
 ```
 
-### Why Use A List?
+These are the numeric user-level columns used by K-Means.
 
-A Python list stores multiple values in order.
+K-Means does not use text columns like `primary_region` or `primary_device`.
+
+### `CHART_FILES`
+
+```python
+CHART_FILES = {
+    "elbow": "elbow_curve.png",
+    "cluster_sizes": "cluster_sizes.png",
+    "conversion": "conversion_by_cluster.png",
+    "interactions": "interactions_by_cluster.png",
+    "price": "price_by_cluster.png",
+    "device": "device_distribution.png",
+    "region": "region_distribution.png",
+}
+```
+
+This dictionary maps chart names to file names.
+
+### `CLUSTER_COLORS`
+
+```python
+CLUSTER_COLORS = ["#4E79A7", "#F28E2B", "#59A14F", "#E15759", "#76B7B2", "#EDC948"]
+```
+
+This list contains six chart colors.
+
+The chart code uses only as many colors as there are clusters:
+
+```python
+chart_colors = CLUSTER_COLORS[: len(cluster_labels)]
+```
+
+Because there are six colors, the current chart code is designed for up to six clusters.
+
+## Full Code Walkthrough
+
+This section walks through the code from start to finish.
+
+The file being explained is:
+
+```text
+main.py
+```
+
+## Function: `print_section`
+
+```python
+def print_section(title):
+    print("\n" + "=" * 80)
+    print(title)
+    print("=" * 80)
+```
+
+### What this function does
+
+This function prints a clean section header in the terminal.
+
+Example output:
+
+```text
+================================================================================
+STEP 1: LOAD DATASET AND CHECK MISSING DATA
+================================================================================
+```
+
+### Input parameter
+
+| Parameter | Meaning |
+| --- | --- |
+| `title` | The title text to print |
+
+### Line-by-line explanation
+
+```python
+def print_section(title):
+```
+
+Creates a function named `print_section`.
+
+```python
+print("\n" + "=" * 80)
+```
+
+Prints a blank line, then 80 equal signs.
+
+```python
+print(title)
+```
+
+Prints the section title.
+
+```python
+print("=" * 80)
+```
+
+Prints another line of 80 equal signs.
+
+### Return value
+
+This function does not return anything. It only prints text.
+
+### Connection to next code
+
+Many other functions call `print_section()` so the terminal output is easier to read.
+
+## Function: `percent`
+
+```python
+def percent(value):
+    return f"{value * 100:.1f}%"
+```
+
+### What this function does
+
+This turns a decimal number into a percentage string.
 
 Example:
 
 ```python
-features = ["price", "time_spent_sec", "num_sessions"]
+percent(0.25)
 ```
 
-This project uses a list so the same feature columns can be reused in multiple places:
+returns:
 
-- scaling
-- clustering
-- exporting
-- cluster center tables
-- charts
+```text
+25.0%
+```
 
-### Why These Features Are Numeric
+### Input parameter
 
-K-Means needs numbers because it calculates distances.
+| Parameter | Meaning |
+| --- | --- |
+| `value` | A decimal number such as `0.25` |
 
-The project excludes raw categorical text columns like:
+### Line-by-line explanation
 
-- `category`
-- `brand`
-- `device_type`
-- `region`
+```python
+def percent(value):
+```
 
-Those values are useful for factual reporting, but raw strings are not directly used as K-Means distance inputs.
+Creates a function named `percent`.
 
-## Step 4: Feature Scaling
+```python
+return f"{value * 100:.1f}%"
+```
 
-The main scaling code is:
+Multiplies the value by 100 and formats it with 1 decimal place.
+
+### Return value
+
+It returns a text value like:
+
+```text
+25.0%
+```
+
+### Connection to next code
+
+The PDF report uses this function to show conversion rates and user percentages.
+
+## Function: `money`
+
+```python
+def money(value):
+    return f"${value:,.2f}"
+```
+
+### What this function does
+
+This formats a number as money.
+
+Example:
+
+```python
+money(1234.5)
+```
+
+returns:
+
+```text
+$1,234.50
+```
+
+### Input parameter
+
+| Parameter | Meaning |
+| --- | --- |
+| `value` | A numeric price |
+
+### Line-by-line explanation
+
+```python
+def money(value):
+```
+
+Creates a function named `money`.
+
+```python
+return f"${value:,.2f}"
+```
+
+Adds a dollar sign, comma separators, and 2 decimal places.
+
+### Return value
+
+It returns a money-formatted string.
+
+### Connection to next code
+
+The PDF report uses this for average product price values.
+
+## Function: `common_value`
+
+```python
+def common_value(series):
+    return str(series.mode().iloc[0])
+```
+
+### What this function does
+
+This finds the most common value in a pandas Series.
+
+A Series is like one column of a DataFrame.
+
+Example:
+
+```text
+desktop
+desktop
+tablet
+```
+
+The most common value is:
+
+```text
+desktop
+```
+
+### Input parameter
+
+| Parameter | Meaning |
+| --- | --- |
+| `series` | A pandas Series, usually one grouped column |
+
+### Line-by-line explanation
+
+```python
+def common_value(series):
+```
+
+Creates a function named `common_value`.
+
+```python
+series.mode()
+```
+
+Finds the most common value or values.
+
+```python
+.iloc[0]
+```
+
+Takes the first most common value.
+
+```python
+str(...)
+```
+
+Converts the result to text.
+
+```python
+return str(series.mode().iloc[0])
+```
+
+Returns that most common value.
+
+### Return value
+
+It returns text, such as:
+
+```text
+desktop
+```
+
+### Connection to next code
+
+`make_user_data()` uses this function when creating columns like:
+
+- `primary_category`
+- `primary_device`
+- `primary_region`
+- `primary_traffic_source`
+- `primary_channel`
+
+## Function: `load_data`
+
+```python
+def load_data():
+    print_section("STEP 1: LOAD DATASET AND CHECK MISSING DATA")
+
+    data = pd.read_csv(DATA_FILE)
+
+    for column in NUMERIC_COLUMNS:
+        data[column] = pd.to_numeric(data[column])
+
+    if data.isna().sum().sum() > 0:
+        raise ValueError("Missing data found.")
+
+    return data
+```
+
+### What this function does
+
+This function loads the CSV file and checks for missing data.
+
+It is Step 1 of the project.
+
+### Input parameters
+
+This function has no input parameters.
+
+It uses the global constant:
+
+```python
+DATA_FILE
+```
+
+### Important variables
+
+| Variable | Meaning |
+| --- | --- |
+| `data` | The raw CSV data loaded into a pandas DataFrame |
+| `column` | One column name from `NUMERIC_COLUMNS` |
+
+### Line-by-line explanation
+
+```python
+def load_data():
+```
+
+Creates a function named `load_data`.
+
+```python
+print_section("STEP 1: LOAD DATASET AND CHECK MISSING DATA")
+```
+
+Prints the Step 1 heading.
+
+```python
+data = pd.read_csv(DATA_FILE)
+```
+
+Reads the CSV file into a pandas DataFrame.
+
+`pd.read_csv()` means:
+
+```text
+Use pandas to read a CSV file.
+```
+
+```python
+for column in NUMERIC_COLUMNS:
+```
+
+Starts a loop.
+
+It goes through every column name in `NUMERIC_COLUMNS`.
+
+```python
+data[column] = pd.to_numeric(data[column])
+```
+
+Converts the column to numeric values.
+
+This helps make sure columns like `price` and `time_spent_sec` are treated as numbers.
+
+```python
+if data.isna().sum().sum() > 0:
+```
+
+Checks if there are missing values.
+
+Explanation:
+
+- `data.isna()` checks every cell and returns `True` if it is missing.
+- `.sum()` counts missing values by column.
+- another `.sum()` adds those column counts together.
+- `> 0` means "are there any missing values?"
+
+```python
+raise ValueError("Missing data found.")
+```
+
+Stops the program with an error if missing data exists.
+
+```python
+return data
+```
+
+Returns the loaded DataFrame.
+
+### Return value
+
+Returns:
+
+```python
+data
+```
+
+This is the full raw dataset as a pandas DataFrame.
+
+### Connection to next function
+
+`main()` sends this `data` DataFrame into:
+
+```python
+make_user_data(data)
+```
+
+## Function: `make_user_data`
+
+```python
+def make_user_data(data):
+```
+
+### What this function does
+
+This function changes raw event-level data into user-level data.
+
+The input data has many rows per user.
+
+The output has one row per user.
+
+This is Step 2 of the project.
+
+### Input parameter
+
+| Parameter | Meaning |
+| --- | --- |
+| `data` | The raw dataset loaded by `load_data()` |
+
+### Important variables
+
+| Variable | Meaning |
+| --- | --- |
+| `user_data` | One row per user with calculated user features |
+| `session_lengths` | Maximum session length for each user and session |
+| `average_session_lengths` | Average session length per user |
+| `action_counts` | Count of user actions such as views, clicks, carts, purchases |
+
+### Line-by-line explanation
+
+```python
+print_section("STEP 2: CREATE USER-LEVEL DATA")
+```
+
+Prints the Step 2 heading.
+
+```python
+print("\nRaw cleaned data after Step 1:")
+print(data.head().to_string())
+```
+
+Prints the first few rows of the loaded dataset.
+
+`head()` means "show the first 5 rows".
+
+`to_string()` prints the table as readable text.
+
+### Main user aggregation
+
+```python
+user_data = (
+    data.groupby("user_id")
+    .agg(
+        total_conversions=("is_conversion", "sum"),
+        avg_price=("price", "mean"),
+        total_interactions=("session_id", "size"),
+        total_time_spent=("time_spent_sec", "sum"),
+        num_sessions=("session_id", "nunique"),
+        primary_category=("category", common_value),
+        primary_device=("device_type", common_value),
+        primary_region=("region", common_value),
+        primary_traffic_source=("traffic_source", common_value),
+        primary_channel=("channel", common_value),
+    )
+    .reset_index()
+)
+```
+
+This is one of the most important blocks in the project.
+
+```python
+data.groupby("user_id")
+```
+
+Groups all rows by user.
+
+All rows with the same `user_id` are placed together.
+
+```python
+.agg(...)
+```
+
+Calculates new columns for each user group.
+
+The aggregation creates:
+
+| New column | How it is calculated |
+| --- | --- |
+| `total_conversions` | Sum of `is_conversion` |
+| `avg_price` | Mean of `price` |
+| `total_interactions` | Number of rows/events for the user |
+| `total_time_spent` | Sum of `time_spent_sec` |
+| `num_sessions` | Number of unique `session_id` values |
+| `primary_category` | Most common `category` |
+| `primary_device` | Most common `device_type` |
+| `primary_region` | Most common `region` |
+| `primary_traffic_source` | Most common `traffic_source` |
+| `primary_channel` | Most common `channel` |
+
+```python
+.reset_index()
+```
+
+Turns `user_id` back into a normal column.
+
+After this block, `user_data` has one row per user.
+
+### Print grouped data
+
+```python
+print("\nUser data after grouping and aggregation:")
+print(user_data.head().to_string())
+```
+
+Prints the first few rows of `user_data`.
+
+### Session length calculation
+
+```python
+session_lengths = data.groupby(["user_id", "session_id"])["session_length"].max()
+```
+
+This groups by both user and session.
+
+For each user/session pair, it takes the maximum `session_length`.
+
+```python
+average_session_lengths = session_lengths.groupby("user_id").mean().rename("avg_session_length")
+```
+
+This groups those session lengths by user and calculates the average.
+
+Then it renames the result:
+
+```text
+avg_session_length
+```
+
+### Merge average session length
+
+```python
+user_data = user_data.merge(average_session_lengths, left_on="user_id", right_index=True)
+```
+
+`merge()` joins data together.
+
+This adds the `avg_session_length` column into `user_data`.
+
+`left_on="user_id"` means:
+
+```text
+Use the user_id column in user_data.
+```
+
+`right_index=True` means:
+
+```text
+Use the index from average_session_lengths.
+```
+
+### Count user actions
+
+```python
+action_counts = pd.crosstab(data["user_id"], data["user_action"])
+```
+
+`pd.crosstab()` creates a table of counts.
+
+Rows are users.
+
+Columns are user actions.
+
+Example result:
+
+| user_id | view | click | add_to_cart | purchase |
+| --- | ---: | ---: | ---: | ---: |
+| U000006 | 2 | 1 | 1 | 1 |
+
+```python
+action_counts = action_counts[["view", "click", "add_to_cart", "purchase"]]
+```
+
+Keeps only these four action columns.
+
+The raw dataset also has actions like `wishlist` and `drop`, but this project only keeps these four action count columns.
+
+```python
+action_counts = action_counts.rename(
+    columns={
+        "view": "count_views",
+        "click": "count_clicks",
+        "add_to_cart": "count_add_to_cart",
+        "purchase": "count_purchases",
+    }
+)
+```
+
+Renames action columns to clearer names.
+
+### Merge action counts
+
+```python
+user_data = user_data.merge(action_counts, left_on="user_id", right_index=True)
+```
+
+Adds action count columns into `user_data`.
+
+### Create calculated columns
+
+```python
+user_data["conversion_rate"] = user_data["total_conversions"] / user_data["num_sessions"]
+```
+
+Creates a new column named `conversion_rate`.
+
+It divides total conversions by number of sessions.
+
+```python
+user_data["conversion_rate"] = user_data["conversion_rate"].clip(0, 1)
+```
+
+Keeps conversion rate between 0 and 1.
+
+Example:
+
+- `0` means 0%
+- `0.5` means 50%
+- `1` means 100%
+
+```python
+user_data["avg_time_per_session"] = user_data["total_time_spent"] / user_data["num_sessions"]
+```
+
+Creates average time per session.
+
+### Final prints
+
+```python
+print("\nFinal user data after calculated columns:")
+print(user_data.head().to_string())
+```
+
+Prints the first few rows of the final user-level data.
+
+```python
+print(f"Created {len(user_data):,} user records.")
+```
+
+Prints how many users were created.
+
+In the current dataset, this is 499 users.
+
+```python
+print("Clustering features:")
+print(", ".join(CLUSTER_FEATURES))
+```
+
+Prints the features used for clustering.
+
+### Return value
+
+```python
+return user_data
+```
+
+Returns the user-level DataFrame.
+
+### Connection to next function
+
+After this function returns `user_data`, `main()` scales the clustering features with `StandardScaler`.
+
+Then `make_elbow_curve()` uses the scaled features.
+
+## Scaling Step in `main`
+
+This scaling step is inside `main()`, not inside its own function.
 
 ```python
 scaler = StandardScaler()
 scaled_features = scaler.fit_transform(user_data[CLUSTER_FEATURES])
+print("\nScaled the clustering features with StandardScaler.")
 ```
 
-### Line-By-Line Explanation
+### What this does
+
+K-Means compares distances.
+
+If one column has big numbers and another has small numbers, the big-number column may control the clustering too much.
+
+Example:
+
+| Feature | Possible range |
+| --- | --- |
+| `conversion_rate` | 0 to 1 |
+| `total_time_spent` | 50 to 300 |
+
+Scaling puts columns on a more comparable scale.
+
+### Line-by-line explanation
 
 ```python
 scaler = StandardScaler()
 ```
 
-This creates a StandardScaler object.
-
-An object is a value that stores data and has methods. Here, `scaler` stores the rules for scaling numeric columns.
+Creates a scaler object.
 
 ```python
 user_data[CLUSTER_FEATURES]
 ```
 
-This selects only the feature columns from the customer-level DataFrame.
-
-Because `CLUSTER_FEATURES` is a list of column names, pandas returns a DataFrame with those columns.
+Selects only the clustering feature columns.
 
 ```python
 scaled_features = scaler.fit_transform(user_data[CLUSTER_FEATURES])
 ```
 
-This does two things:
+Learns the scaling rules and applies them.
 
-1. `fit` learns the average and spread of each feature column.
-2. `transform` uses those learned values to scale the data.
+`fit_transform()` means:
 
-`fit_transform` does both steps together.
+- `fit`: learn the average and spread of each feature
+- `transform`: use that learning to scale the values
 
 The result is stored in `scaled_features`.
 
-### What `.fit()` Means
-
-In scikit-learn, `.fit()` means "learn from the data".
-
-For StandardScaler, fitting means:
-
-- calculate the mean of each column
-- calculate the standard deviation of each column
-
-### What `.transform()` Means
-
-`.transform()` means "apply the learned change".
-
-For StandardScaler, transforming means:
-
-- subtract the mean
-- divide by the standard deviation
-
-### Tiny Scaling Example
-
-Original values:
-
-| customer | total_interactions |
-|---|---:|
-| A | 10 |
-| B | 20 |
-| C | 30 |
-
-After scaling, the values may become approximately:
-
-| customer | scaled_total_interactions |
-|---|---:|
-| A | -1.22 |
-| B | 0.00 |
-| C | 1.22 |
-
-The exact numbers are less important than the idea: scaled values are put on a common scale.
-
-## Step 5: Elbow Method
-
-The elbow method helps show how K-Means behaves with different numbers of clusters.
-
-The project tests cluster counts from 2 to 6:
+## Function: `make_elbow_curve`
 
 ```python
-k_values = range(2, 7)
+def make_elbow_curve(scaled_features):
 ```
 
-In Python, `range(2, 7)` means:
+### What this function does
+
+This function tests K-Means with different `k` values.
+
+It tries:
+
+```text
+k = 2, 3, 4, 5, 6
+```
+
+It saves an elbow curve chart to:
+
+```text
+output/elbow_curve.png
+```
+
+### Input parameter
+
+| Parameter | Meaning |
+| --- | --- |
+| `scaled_features` | The scaled numeric feature values used for K-Means |
+
+### Important variables
+
+| Variable | Meaning |
+| --- | --- |
+| `inertias` | Dictionary storing inertia score for each `k` |
+| `k` | Number of clusters being tested |
+| `model` | K-Means model for one `k` value |
+| `chart_path` | File path where the elbow chart is saved |
+
+### Line-by-line explanation
+
+```python
+print_section("STEP 3: MAKE THE ELBOW CURVE")
+```
+
+Prints the Step 3 heading.
+
+```python
+inertias = {}
+```
+
+Creates an empty dictionary.
+
+It will store results like:
+
+```python
+{
+    2: 2560.51,
+    3: 1980.17,
+}
+```
+
+```python
+for k in range(2, 7):
+```
+
+Starts a loop from 2 to 6.
+
+In Python, `range(2, 7)` includes 2 but stops before 7.
+
+So it gives:
 
 ```text
 2, 3, 4, 5, 6
 ```
 
-The ending number `7` is not included.
-
-### Inertia
-
-K-Means has a value called inertia.
-
-In simple terms, inertia measures how tightly points fit inside their clusters.
-
-- lower inertia means points are closer to their cluster centers
-- higher inertia means points are more spread out
-
-If you increase the number of clusters, inertia usually goes down. The elbow method looks for a point where adding more clusters stops improving inertia as much.
-
-### Elbow Code
-
-```python
-inertias = []
-k_values = range(2, 7)
-
-for k in k_values:
-    model = KMeans(n_clusters=k, init="k-means++", random_state=42, n_init=10)
-    model.fit(scaled_features)
-    inertias.append(model.inertia_)
-    print(f"K={k}: inertia={model.inertia_:.2f}")
-```
-
-### Line-By-Line Explanation
-
-```python
-inertias = []
-```
-
-This creates an empty list.
-
-The project will store one inertia value for each tested `k`.
-
-```python
-for k in k_values:
-```
-
-This loop runs once for each cluster count.
-
-If `k_values` is `2, 3, 4, 5, 6`, the loop runs 5 times.
-
 ```python
 model = KMeans(n_clusters=k, init="k-means++", random_state=42, n_init=10)
 ```
 
-This creates a K-Means model.
-
-Parameters:
-
-- `n_clusters=k` means use the current cluster count from the loop.
-- `init="k-means++"` means use a smart method to choose starting centers.
-- `random_state=42` makes the random parts repeatable.
-- `n_init=10` means try 10 different starting setups and keep the best result.
+Creates a K-Means model using the current `k`.
 
 ```python
 model.fit(scaled_features)
 ```
 
-This trains K-Means on the scaled feature values.
+Runs K-Means on the scaled features.
 
-```python
-inertias.append(model.inertia_)
-```
+`fit()` means:
 
-`.append()` adds one new value to the end of a list.
-
-If `inertias` starts as:
-
-```python
-[]
-```
-
-after appending values, it may become:
-
-```python
-[1200.5, 950.2, 780.1]
+```text
+Learn from the data.
 ```
 
 ```python
-print(f"K={k}: inertia={model.inertia_:.2f}")
+inertias[k] = model.inertia_
 ```
 
-This prints the result.
+Stores the inertia score for this `k`.
 
-`:.2f` means show the number with 2 decimal places.
+```python
+print(f"k={k}: inertia={model.inertia_:,.2f}")
+```
 
-### Elbow Chart Code
+Prints the inertia value.
+
+### Chart creation lines
+
+```python
+chart_path = OUTPUT_DIR / CHART_FILES["elbow"]
+```
+
+Creates the output path:
+
+```text
+output/elbow_curve.png
+```
 
 ```python
 plt.figure(figsize=(8, 5))
-plt.plot(list(k_values), inertias, marker="o", linewidth=2)
-plt.title("Elbow Curve")
-plt.xlabel("Number of clusters")
+```
+
+Starts a new chart that is 8 inches wide and 5 inches tall.
+
+```python
+plt.plot(list(inertias.keys()), list(inertias.values()), marker="o")
+```
+
+Draws a line chart.
+
+The x-axis is the `k` values.
+
+The y-axis is the inertia values.
+
+```python
+plt.title("Elbow Curve for K-Means")
+plt.xlabel("Number of clusters (k)")
 plt.ylabel("Inertia")
-plt.grid(alpha=0.3)
-save_current_chart(OUTPUT_DIR / CHART_FILES["elbow"])
 ```
 
-Explanation:
-
-- `plt.figure(figsize=(8, 5))` starts a new chart that is 8 inches wide and 5 inches tall.
-- `plt.plot(...)` draws a line chart.
-- `marker="o"` draws a circle marker on each point.
-- `linewidth=2` makes the line thicker.
-- `plt.title(...)` adds a chart title.
-- `plt.xlabel(...)` labels the x-axis.
-- `plt.ylabel(...)` labels the y-axis.
-- `plt.grid(alpha=0.3)` adds a light grid.
-- `save_current_chart(...)` saves the chart as a PNG file.
-
-## Step 6: K-Means Clustering
-
-The actual clustering uses 3 clusters:
+Adds title and axis labels.
 
 ```python
-kmeans = KMeans(n_clusters=3, init="k-means++", random_state=42, n_init=10)
-user_data["cluster"] = kmeans.fit_predict(scaled_features)
+plt.xticks(list(inertias.keys()))
 ```
 
-### Line-By-Line Explanation
+Makes the x-axis show the tested `k` values.
 
 ```python
-kmeans = KMeans(n_clusters=3, init="k-means++", random_state=42, n_init=10)
+plt.grid(True, alpha=0.3)
 ```
 
-This creates the final K-Means model.
-
-`n_clusters=3` means the algorithm creates 3 customer groups.
+Adds a light grid.
 
 ```python
-user_data["cluster"] = kmeans.fit_predict(scaled_features)
+plt.tight_layout()
 ```
 
-This trains the model and assigns a cluster to every customer.
+Adjusts spacing so labels fit.
 
-`fit_predict()` combines two actions:
+```python
+plt.savefig(chart_path, dpi=300, bbox_inches="tight")
+```
 
-1. `fit`: learn cluster centers from the data
-2. `predict`: assign each row to the nearest cluster center
+Saves the chart as a PNG file.
 
-The result is an array of cluster numbers, such as:
+```python
+plt.close()
+```
+
+Closes the chart so the next chart starts fresh.
+
+```python
+return inertias
+```
+
+Returns the dictionary of inertia values.
+
+### Connection to next function
+
+After the elbow curve is created, `main()` calls:
+
+```python
+run_kmeans(user_data, scaled_features, scaler)
+```
+
+## Function: `run_kmeans`
+
+```python
+def run_kmeans(user_data, scaled_features, scaler):
+```
+
+### What this function does
+
+This function asks the user for the desired number of clusters.
+
+Then it runs K-Means and adds a cluster number to each user.
+
+This is Step 4 of the project.
+
+### Input parameters
+
+| Parameter | Meaning |
+| --- | --- |
+| `user_data` | User-level DataFrame |
+| `scaled_features` | Scaled numeric features used for K-Means |
+| `scaler` | The fitted `StandardScaler` object |
+
+### Important variables
+
+| Variable | Meaning |
+| --- | --- |
+| `k` | Number of clusters typed by the user |
+| `kmeans` | The K-Means model |
+| `cluster_centers` | Table of cluster centers converted back to original scale |
+
+### Line-by-line explanation
+
+```python
+print_section("STEP 4: RUN K-MEANS CLUSTERING")
+```
+
+Prints the Step 4 heading.
+
+```python
+k = int(input("Enter the number of clusters (k): "))
+```
+
+Asks the user to type the number of clusters.
+
+`input()` returns text.
+
+`int()` converts the text into a whole number.
+
+Example:
 
 ```text
-[0, 2, 1, 0, 2]
+Enter the number of clusters (k): 6
 ```
 
-This result is stored in a new DataFrame column:
+Then `k` becomes:
 
 ```python
-user_data["cluster"]
+6
 ```
 
-### What `random_state=42` Means
+```python
+kmeans = KMeans(n_clusters=k, init="k-means++", random_state=42, n_init=10)
+```
 
-K-Means has some randomness because it chooses starting cluster centers.
+Creates the K-Means model.
 
-`random_state=42` makes that randomness repeatable.
+The arguments mean:
 
-That means if the same data and same code are used again, the model should choose the same random starting points and produce consistent results.
+| Argument | Meaning |
+| --- | --- |
+| `n_clusters=k` | Use the user-entered number of clusters |
+| `init="k-means++"` | Use a smart method to choose starting centroids |
+| `random_state=42` | Make results repeatable |
+| `n_init=10` | Try 10 starting setups and keep the best one |
 
-The number `42` is not special mathematically. It is just a common fixed seed value.
+```python
+user_data["cluster"] = kmeans.fit_predict(scaled_features)
+```
 
-### Cluster Centers
+Runs K-Means and stores the cluster number for each user.
 
-The project also stores cluster centers:
+`fit_predict()` means:
+
+- fit the model to the data
+- predict the cluster label for each row
+
+The new `cluster` column contains values like:
+
+```text
+0, 1, 2, 3, 4, 5
+```
+
+### Cluster centers
 
 ```python
 cluster_centers = pd.DataFrame(
@@ -1205,660 +1756,2454 @@ cluster_centers = pd.DataFrame(
 )
 ```
 
-K-Means centers are learned using scaled features. The code uses:
+`kmeans.cluster_centers_` contains the center point of each cluster.
 
-```python
-scaler.inverse_transform(...)
-```
+Those centers are still in scaled form.
 
-to convert centers back to the original feature scale.
+`scaler.inverse_transform(...)` changes them back to the original scale.
 
-This makes the exported cluster centers easier to read.
+`pd.DataFrame(...)` turns the result into a readable table.
 
-For example, instead of seeing a scaled value like:
-
-```text
-0.83
-```
-
-the report can show a value in the original meaning, such as:
-
-```text
-average total_interactions = 12.5
-```
-
-The code then adds labels:
+`columns=CLUSTER_FEATURES` gives the table the correct column names.
 
 ```python
 cluster_centers["cluster"] = cluster_centers.index
+```
+
+Adds a `cluster` column based on the row number.
+
+```python
 cluster_centers["cluster_label"] = cluster_centers["cluster"].map(lambda value: f"Cluster {value}")
 ```
 
-`cluster_centers.index` gives row numbers such as `0`, `1`, and `2`.
+Adds a text label like:
 
-`.map(...)` applies a small function to each cluster number.
-
-`lambda value: f"Cluster {value}"` means:
-
-"For each value, make text that says Cluster followed by the number."
-
-## Step 7: Cluster Summaries
-
-After customers are assigned to clusters, the project calculates factual summaries.
-
-Example:
-
-```python
-summary = user_data.groupby("cluster").agg(
-    size=("user_id", "count"),
-    avg_conversion_rate=("conversion_rate", "mean"),
-    avg_total_interactions=("total_interactions", "mean"),
-    avg_total_time_spent=("total_time_spent", "mean"),
-    avg_price=("avg_price", "mean"),
-    avg_sessions=("num_sessions", "mean"),
-    add_to_cart_user_rate=("count_add_to_cart", lambda values: (values > 0).mean()),
-).reset_index()
+```text
+Cluster 0
+Cluster 1
+Cluster 2
 ```
 
-This creates one row per cluster.
+The lambda function turns a number into text.
 
-### What Each Summary Column Means
-
-| Summary column | Meaning |
-|---|---|
-| `size` | Number of customers in the cluster. |
-| `avg_conversion_rate` | Mean customer conversion rate in the cluster. |
-| `avg_total_interactions` | Mean total interactions per customer in the cluster. |
-| `avg_total_time_spent` | Mean total time spent per customer in the cluster. |
-| `avg_price` | Mean average price per customer in the cluster. |
-| `avg_sessions` | Mean number of sessions per customer in the cluster. |
-| `add_to_cart_user_rate` | Share of customers in the cluster with at least one add-to-cart action. |
-
-These are numeric summaries calculated from the data. They are not advice.
-
-### What `.value_counts()` Does
-
-The project also prints cluster sizes:
+### Print cluster sizes
 
 ```python
+print("Cluster sizes:")
 print(user_data["cluster"].value_counts().sort_index().to_string())
 ```
 
-`value_counts()` counts how many times each value appears.
+`value_counts()` counts how many users are in each cluster.
 
-Example:
+`sort_index()` sorts by cluster number.
 
-| cluster | count |
-|---|---:|
-| 0 | 180 |
-| 1 | 150 |
-| 2 | 169 |
+`to_string()` prints it neatly.
 
-`.sort_index()` sorts by the cluster number.
-
-`.to_string()` makes the result print cleanly in the console.
-
-## Step 8: Charts
-
-The project generates charts and saves them into the `output` folder.
-
-Charts include:
-
-- elbow curve
-- cluster size chart
-- average conversion rate by cluster
-- total interactions by cluster
-- average price by cluster
-- device distribution by cluster
-- region distribution by cluster
-
-### Why Charts Are Useful
-
-Charts help make numeric results easier to inspect.
-
-A table can show exact values. A chart helps show patterns visually.
-
-For example:
-
-- a bar chart can quickly show which cluster is largest
-- a line chart can show how inertia changes for different K values
-
-### Why `plt.close()` Is Needed
-
-The project saves many charts. If old charts stay open in memory, later charts can accidentally reuse old settings or waste memory.
-
-The save helper does:
+### Return value
 
 ```python
-plt.savefig(path, dpi=300, bbox_inches="tight")
-plt.close()
+return user_data, cluster_centers
 ```
 
-`plt.savefig(...)` writes the current chart to a file.
+This returns two values:
 
-`plt.close()` closes the current chart so the next chart starts cleanly.
+1. `user_data`, now with a `cluster` column
+2. `cluster_centers`, a table describing the center of each cluster
 
-### Chart Saving Helper
+### Connection to next function
+
+`main()` sends `user_data` into:
+
+```python
+make_cluster_summary(user_data)
+```
+
+## Function: `make_cluster_summary`
+
+```python
+def make_cluster_summary(user_data):
+```
+
+### What this function does
+
+This function summarizes each cluster.
+
+It calculates average behavior for users inside each cluster.
+
+This is Step 5 of the project.
+
+### Input parameter
+
+| Parameter | Meaning |
+| --- | --- |
+| `user_data` | User-level DataFrame with cluster assignments |
+
+### Important variables
+
+| Variable | Meaning |
+| --- | --- |
+| `summary` | DataFrame with one row per cluster |
+| `cluster_label` | Text label like `Cluster 0` |
+
+### Line-by-line explanation
+
+```python
+print_section("STEP 5: SUMMARIZE THE CLUSTERS")
+```
+
+Prints the Step 5 heading.
+
+```python
+summary = (
+    user_data.groupby("cluster")
+    .agg(...)
+    .reset_index()
+    .sort_values("cluster")
+)
+```
+
+Groups users by cluster and calculates summary values.
+
+### Aggregations inside the summary
+
+```python
+size=("user_id", "count")
+```
+
+Counts how many users are in the cluster.
+
+```python
+avg_conversion_rate=("conversion_rate", "mean")
+```
+
+Calculates average conversion rate.
+
+```python
+avg_interactions=("total_interactions", "mean")
+```
+
+Calculates average interactions.
+
+```python
+avg_time_per_session=("avg_time_per_session", "mean")
+```
+
+Calculates average time per session.
+
+```python
+avg_price=("avg_price", "mean")
+```
+
+Calculates average product price.
+
+```python
+avg_sessions=("num_sessions", "mean")
+```
+
+Calculates average number of sessions.
+
+```python
+add_to_cart_user_rate=("count_add_to_cart", lambda column: (column > 0).mean())
+```
+
+Calculates what percentage of users in the cluster added something to cart at least once.
+
+### Extra columns
+
+```python
+summary["pct_of_users"] = summary["size"] / summary["size"].sum()
+```
+
+Creates a percentage column.
+
+It divides each cluster size by total users.
+
+```python
+summary["cluster_label"] = summary["cluster"].map(lambda value: f"Cluster {value}")
+```
+
+Creates readable cluster labels.
+
+```python
+user_data["cluster_label"] = user_data["cluster"].map(lambda value: f"Cluster {value}")
+```
+
+Adds readable cluster labels to `user_data` too.
+
+```python
+print(summary.to_string(index=False))
+```
+
+Prints the summary table without row index numbers.
+
+### Return value
+
+```python
+return summary
+```
+
+Returns the cluster summary DataFrame.
+
+### Connection to next function
+
+`main()` sends `user_data` and `summary` into:
+
+```python
+make_charts(user_data, summary)
+```
+
+## Function: `save_current_chart`
 
 ```python
 def save_current_chart(path):
     plt.tight_layout()
     plt.savefig(path, dpi=300, bbox_inches="tight")
     plt.close()
+    print(f"Saved chart: {path}")
 ```
 
-Explanation:
+### What this function does
 
-- `plt.tight_layout()` adjusts spacing so labels fit better.
-- `plt.savefig(...)` saves the chart image.
-- `path` is the output file path.
-- `dpi=300` saves a high-resolution image.
-- `bbox_inches="tight"` trims extra whitespace.
-- `plt.close()` closes the chart.
+This helper function saves the current matplotlib chart.
 
-## Step 9: Exporting Results
+### Input parameter
 
-The project exports multiple files.
+| Parameter | Meaning |
+| --- | --- |
+| `path` | File path where the chart should be saved |
 
-The main export code includes:
+### Line-by-line explanation
 
 ```python
-user_segments.to_csv(OUTPUT_DIR / "user_segments.csv", index=False)
-summary[summary_columns].to_csv(OUTPUT_DIR / "cluster_summary.csv", index=False)
-cluster_centers[center_columns].to_csv(OUTPUT_DIR / "cluster_centers.csv", index=False)
+plt.tight_layout()
 ```
 
-### What `.to_csv()` Does
-
-`.to_csv()` saves a DataFrame as a CSV file.
-
-Example:
+Adjusts spacing.
 
 ```python
-user_segments.to_csv("user_segments.csv", index=False)
+plt.savefig(path, dpi=300, bbox_inches="tight")
 ```
 
-This writes the table into a file named `user_segments.csv`.
+Saves the chart.
 
-### Why `index=False` Exists
+`dpi=300` means high image resolution.
 
-pandas DataFrames have an index. The index is like row labels.
-
-Example:
-
-| index | user_id | cluster |
-|---:|---|---:|
-| 0 | U001 | 1 |
-| 1 | U002 | 0 |
-
-Usually, the index is not real data. It is just pandas' row numbering.
-
-If you export without `index=False`, pandas writes the index into the CSV as an extra column.
-
-This project uses:
+`bbox_inches="tight"` trims extra empty space.
 
 ```python
-index=False
+plt.close()
 ```
 
-so the exported CSV contains only meaningful project columns.
+Closes the chart.
 
-### PDF Export
+```python
+print(f"Saved chart: {path}")
+```
 
-The project also creates:
+Prints where the chart was saved.
+
+### Return value
+
+This function does not return anything.
+
+### Connection to next code
+
+`make_charts()` uses this helper after each chart is created.
+
+## Function: `make_charts`
+
+```python
+def make_charts(user_data, summary):
+```
+
+### What this function does
+
+This function creates all Step 6 charts.
+
+It saves charts into the `output/` folder.
+
+### Input parameters
+
+| Parameter | Meaning |
+| --- | --- |
+| `user_data` | User-level DataFrame with cluster labels |
+| `summary` | Cluster summary DataFrame |
+
+### Important variables
+
+| Variable | Meaning |
+| --- | --- |
+| `chart_paths` | Dictionary of chart output paths |
+| `cluster_labels` | List such as `["Cluster 0", "Cluster 1"]` |
+| `chart_colors` | List of colors used for cluster charts |
+| `color_map` | Dictionary that connects each cluster label to a color |
+| `conversion_values` | Average conversion rates converted to percentages |
+| `device_table` | Percent table of device types by cluster |
+| `region_table` | Percent table of regions by cluster |
+
+### Line-by-line explanation
+
+```python
+print_section("STEP 6: CREATE CHARTS")
+```
+
+Prints the Step 6 heading.
+
+```python
+sns.set_theme(style="whitegrid")
+```
+
+Sets seaborn chart style.
+
+`whitegrid` means charts have a white background with grid lines.
+
+```python
+chart_paths = {key: OUTPUT_DIR / filename for key, filename in CHART_FILES.items()}
+```
+
+Creates a dictionary of output paths.
+
+This is a dictionary comprehension.
+
+It loops through `CHART_FILES` and creates full paths like:
 
 ```text
-output/analysis_report.pdf
+output/cluster_sizes.png
 ```
 
-The PDF is built using a list named `story`.
+```python
+cluster_labels = summary["cluster_label"].tolist()
+```
 
-ReportLab uses a "story" as a list of things to place in the PDF:
+Gets cluster labels from the summary table and turns them into a Python list.
 
-- paragraphs
-- tables
-- images
-- spaces
-- page breaks
+```python
+chart_colors = CLUSTER_COLORS[: len(cluster_labels)]
+```
+
+Uses only as many colors as there are clusters.
+
+Example:
+
+If there are 4 clusters, it uses the first 4 colors.
+
+```python
+color_map = {label: chart_colors[index] for index, label in enumerate(cluster_labels)}
+```
+
+Creates a dictionary that maps each cluster label to a color.
 
 Example:
 
 ```python
-story.append(Paragraph("Dataset Overview", styles["Heading2"]))
-story.append(table)
-story.append(Spacer(1, 12))
-```
-
-`.append()` adds each item to the end of the list.
-
-The PDF export includes factual, data-derived content only.
-
-## Important Syntax Explained
-
-This section explains beginner confusion points that appear in the project.
-
-### Single Brackets In pandas
-
-```python
-data["price"]
-```
-
-Single brackets with one column name return a Series.
-
-A Series is like one column.
-
-### Double Brackets In pandas
-
-```python
-data[["price", "time_spent_sec"]]
-```
-
-Double brackets return a DataFrame.
-
-Why two brackets?
-
-The outer brackets are pandas column selection syntax. The inner brackets are a Python list of column names.
-
-This:
-
-```python
-["price", "time_spent_sec"]
-```
-
-is a list.
-
-This:
-
-```python
-data[["price", "time_spent_sec"]]
-```
-
-means "select these two columns and keep the result as a DataFrame."
-
-scikit-learn usually expects a 2D table, so double brackets are commonly used when selecting multiple feature columns.
-
-### `Path(__file__).resolve().parent`
-
-```python
-PROJECT_DIR = Path(__file__).resolve().parent
-```
-
-Breakdown:
-
-- `__file__` is the current file, `main.py`.
-- `Path(__file__)` creates a Path object for that file.
-- `.resolve()` gets the absolute version of the path.
-- `.parent` gets the folder containing the file.
-
-This lets the project find files relative to `main.py`.
-
-### The `/` Operator With Path
-
-```python
-OUTPUT_DIR = PROJECT_DIR / "output"
-```
-
-For Path objects, `/` joins paths.
-
-It does not mean division here.
-
-### Lists
-
-```python
-CLUSTER_FEATURES = [
-    "total_interactions",
-    "total_time_spent",
-    "conversion_rate",
-]
-```
-
-A list stores multiple values.
-
-Lists are useful when you want to repeat the same set of columns in different parts of the code.
-
-### Dictionaries
-
-```python
-CHART_FILES = {
-    "elbow": "elbow_curve.png",
-    "cluster_sizes": "cluster_sizes.png",
+{
+    "Cluster 0": "#4E79A7",
+    "Cluster 1": "#F28E2B",
 }
 ```
 
-A dictionary stores key-value pairs.
-
-In this example:
-
-- key: `"elbow"`
-- value: `"elbow_curve.png"`
-
-The project can get the filename with:
+### Pie chart
 
 ```python
-CHART_FILES["elbow"]
+plt.figure(figsize=(7, 6))
 ```
 
-### Loops
+Starts a new figure.
 
 ```python
-for column in NUMERIC_COLUMNS:
-    data[column] = pd.to_numeric(data[column])
+plt.pie(
+    summary["size"],
+    labels=cluster_labels,
+    autopct="%1.1f%%",
+    startangle=90,
+    colors=chart_colors,
+)
 ```
 
-This loop repeats the same conversion for each numeric column.
+Creates a pie chart.
 
-Loops help avoid writing the same line many times.
+It uses:
 
-### `.mean()`
+- cluster sizes from `summary["size"]`
+- cluster labels from `cluster_labels`
+- colors from `chart_colors`
 
 ```python
-data["price"].mean()
+plt.title("User Distribution by Cluster")
+save_current_chart(chart_paths["cluster_sizes"])
 ```
 
-`.mean()` calculates the average.
+Adds the title and saves the chart.
 
-### `.sum()`
+### Conversion rate bar chart
 
 ```python
-data["is_conversion"].sum()
+conversion_values = summary["avg_conversion_rate"] * 100
 ```
 
-`.sum()` adds values.
-
-For 0/1 columns, sum counts how many rows have value `1`.
-
-### `.value_counts()`
+Changes conversion rates from decimals to percentages.
 
 ```python
-user_data["cluster"].value_counts()
+plt.bar(cluster_labels, conversion_values, color=[color_map[label] for label in cluster_labels])
 ```
 
-This counts how many rows belong to each cluster.
+Creates a bar chart.
 
-### `.sort_values()`
+Each bar is one cluster.
 
 ```python
-user_data.sort_values(["cluster", "user_id"])
+plt.axhline(conversion_values.mean(), color="gray", linestyle="--", label="Average")
 ```
 
-`.sort_values()` sorts rows by one or more columns.
-
-The project uses sorting before exporting so the output is easier to inspect.
-
-### `.head()`
+Adds a horizontal average line.
 
 ```python
-data.head(5)
+plt.ylabel("Conversion rate (%)")
+plt.legend()
 ```
 
-`.head()` shows the first rows of a DataFrame.
+Adds the y-axis label and legend.
 
-It is useful for previews. The PDF report uses small previews instead of dumping the entire dataset into the report.
-
-### `.merge()`
+### Interactions boxplot
 
 ```python
-user_data = user_data.merge(session_length, on="user_id")
+sns.boxplot(
+    data=user_data,
+    x="cluster_label",
+    y="total_interactions",
+    hue="cluster_label",
+    palette=color_map,
+    legend=False,
+)
 ```
 
-`.merge()` joins two DataFrames together using a common column.
+Creates a boxplot.
 
-In this example, both tables have `user_id`, so pandas matches rows by `user_id`.
+It shows the spread of total interactions inside each cluster.
 
-### `.crosstab()`
+### Average price bar chart
 
 ```python
-action_counts = pd.crosstab(data["user_id"], data["user_action"])
+plt.bar(cluster_labels, summary["avg_price"], color=[color_map[label] for label in cluster_labels])
 ```
 
-`pd.crosstab()` creates a count table.
+Creates a bar chart showing average product price by cluster.
 
-Example input:
-
-| user_id | user_action |
-|---|---|
-| U001 | view |
-| U001 | view |
-| U001 | purchase |
-| U002 | view |
-
-Output:
-
-| user_id | purchase | view |
-|---|---:|---:|
-| U001 | 1 | 2 |
-| U002 | 0 | 1 |
-
-The project uses this to count actions such as view, click, add_to_cart, and purchase.
-
-### `.fit()`, `.transform()`, And `.fit_transform()`
-
-In scikit-learn:
-
-- `.fit()` learns from data
-- `.transform()` applies a learned change
-- `.fit_transform()` does both
-
-For StandardScaler:
+### Device stacked bar chart
 
 ```python
+device_table = pd.crosstab(user_data["cluster_label"], user_data["primary_device"], normalize="index") * 100
+```
+
+Creates a percentage table.
+
+Rows are clusters.
+
+Columns are device types.
+
+Values are percentages.
+
+```python
+device_table = device_table.reindex(cluster_labels)
+```
+
+Reorders rows to match the cluster label order.
+
+```python
+device_table.plot(kind="bar", stacked=True, figsize=(9, 5), colormap="Set2")
+```
+
+Creates a stacked bar chart.
+
+### Region stacked bar chart
+
+```python
+region_table = pd.crosstab(user_data["cluster_label"], user_data["primary_region"], normalize="index") * 100
+```
+
+Creates a percentage table of regions by cluster.
+
+```python
+region_table.plot(kind="bar", stacked=True, figsize=(9, 5), colormap="tab20")
+```
+
+Creates a stacked bar chart.
+
+### Add elbow chart path
+
+```python
+chart_paths["elbow"] = OUTPUT_DIR / CHART_FILES["elbow"]
+```
+
+Adds the elbow chart path to the chart paths dictionary.
+
+The elbow chart was already created earlier by `make_elbow_curve()`.
+
+### Return value
+
+```python
+return chart_paths
+```
+
+Returns the dictionary of chart file paths.
+
+### Connection to next function
+
+`main()` sends `chart_paths` into:
+
+```python
+make_pdf(...)
+```
+
+## Function: `pdf_table`
+
+```python
+def pdf_table(rows, widths, styles):
+```
+
+### What this function does
+
+This helper function creates a styled table for the PDF report.
+
+### Input parameters
+
+| Parameter | Meaning |
+| --- | --- |
+| `rows` | Table data as a list of rows |
+| `widths` | Column widths |
+| `styles` | PDF text styles |
+
+### Important variables
+
+| Variable | Meaning |
+| --- | --- |
+| `table_rows` | Final list of PDF table rows |
+| `row_number` | Current row number in the loop |
+| `row` | One row from the input data |
+| `cells` | PDF cell objects for one row |
+| `value` | One cell value |
+| `style` | Text style for one cell |
+| `table` | ReportLab table object |
+
+### Line-by-line explanation
+
+```python
+table_rows = []
+```
+
+Starts an empty list for table rows.
+
+```python
+for row_number, row in enumerate(rows):
+```
+
+Loops through rows.
+
+`enumerate()` gives both:
+
+- the row number
+- the row values
+
+```python
+cells = []
+```
+
+Starts an empty list for one row of cells.
+
+```python
+for value in row:
+```
+
+Loops through each cell value in the row.
+
+```python
+style = styles["Small"]
+```
+
+Uses the small text style by default.
+
+```python
+if row_number == 0:
+```
+
+Checks if this is the first row.
+
+The first row is treated as the header.
+
+```python
+style = ParagraphStyle(...)
+```
+
+Creates a special white bold header style.
+
+```python
+cells.append(Paragraph(str(value), style))
+```
+
+Creates a PDF paragraph for the cell and adds it to the row.
+
+```python
+table_rows.append(cells)
+```
+
+Adds the completed row to the table.
+
+```python
+table = Table(table_rows, colWidths=widths, repeatRows=1)
+```
+
+Creates a ReportLab table.
+
+`repeatRows=1` means repeat the header row if the table spans pages.
+
+```python
+table.setStyle(TableStyle([...]))
+```
+
+Applies styles to the table.
+
+The style adds:
+
+- blue header background
+- grid lines
+- top alignment
+- alternating row background colors
+- cell padding
+
+```python
+return table
+```
+
+Returns the styled table.
+
+### Connection to next code
+
+`make_pdf()` uses this helper many times.
+
+## Function: `simple_value`
+
+```python
+def simple_value(value):
+```
+
+### What this function does
+
+This function formats values before putting them into PDF tables.
+
+It makes timestamps, integers, and floats easier to read.
+
+### Input parameter
+
+| Parameter | Meaning |
+| --- | --- |
+| `value` | One value from a DataFrame cell |
+
+### Line-by-line explanation
+
+```python
+if isinstance(value, pd.Timestamp):
+    return value.isoformat()
+```
+
+If the value is a pandas timestamp, convert it to ISO text.
+
+```python
+if isinstance(value, (np.integer, int)):
+    return f"{int(value):,}"
+```
+
+If the value is an integer, add comma separators.
+
+Example:
+
+```text
+1000
+```
+
+becomes:
+
+```text
+1,000
+```
+
+```python
+if isinstance(value, (np.floating, float)):
+    return f"{float(value):.3f}".rstrip("0").rstrip(".")
+```
+
+If the value is a floating-point number, show up to 3 decimal places.
+
+Then remove unnecessary trailing zeroes.
+
+```python
+return str(value)
+```
+
+For everything else, convert it to text.
+
+### Return value
+
+Returns a clean text version of the value.
+
+### Connection to next function
+
+`dataframe_rows()` uses `simple_value()`.
+
+## Function: `dataframe_rows`
+
+```python
+def dataframe_rows(dataframe, columns):
+```
+
+### What this function does
+
+This function turns selected DataFrame columns into rows for a PDF table.
+
+### Input parameters
+
+| Parameter | Meaning |
+| --- | --- |
+| `dataframe` | A pandas DataFrame |
+| `columns` | List of column names to include |
+
+### Line-by-line explanation
+
+```python
+rows = [columns]
+```
+
+Starts the table rows with the column names as the header row.
+
+```python
+for _, row in dataframe[columns].iterrows():
+```
+
+Loops through each row in the selected columns.
+
+The underscore `_` means:
+
+```text
+There is a value here, but the code does not need it.
+```
+
+`iterrows()` lets the code go through DataFrame rows one at a time.
+
+```python
+rows.append([simple_value(row[column]) for column in columns])
+```
+
+Creates one output row.
+
+This is a list comprehension.
+
+It loops through each column and formats the value with `simple_value()`.
+
+```python
+return rows
+```
+
+Returns the rows.
+
+### Connection to next code
+
+`make_pdf()` uses this to build tables from DataFrames.
+
+## Function: `add_chart`
+
+```python
+def add_chart(story, path, caption, styles):
+```
+
+### What this function does
+
+This helper adds one chart image to the PDF.
+
+### Input parameters
+
+| Parameter | Meaning |
+| --- | --- |
+| `story` | The PDF content list |
+| `path` | Path to the chart image |
+| `caption` | Text under the chart |
+| `styles` | PDF text styles |
+
+### Important variables
+
+| Variable | Meaning |
+| --- | --- |
+| `image` | Opened chart image |
+| `image_width` | Original image width in pixels |
+| `image_height` | Original image height in pixels |
+| `scale` | Resize factor so the image fits the PDF page |
+
+### Line-by-line explanation
+
+```python
+with PILImage.open(path) as image:
+```
+
+Opens the chart image.
+
+`with` makes sure the image file is closed automatically.
+
+```python
+image_width, image_height = image.size
+```
+
+Gets image size.
+
+```python
+scale = min((6.7 * inch) / image_width, (4.3 * inch) / image_height)
+```
+
+Calculates how much to resize the image so it fits inside the PDF.
+
+`min(...)` chooses the smaller scale so width and height both fit.
+
+```python
+story.append(Image(str(path), width=image_width * scale, height=image_height * scale))
+```
+
+Adds the image to the PDF story.
+
+```python
+story.append(Paragraph(caption, styles["Small"]))
+```
+
+Adds a caption below the chart.
+
+```python
+story.append(Spacer(1, 0.1 * inch))
+```
+
+Adds a little blank space after the chart.
+
+### Return value
+
+This function does not return anything.
+
+It changes the `story` list by adding items to it.
+
+### Connection to next code
+
+`make_pdf()` calls this function for every chart.
+
+## Function: `make_pdf`
+
+```python
+def make_pdf(user_data, summary, cluster_centers, inertias, chart_paths):
+```
+
+### What this function does
+
+This function creates the PDF report.
+
+It is Step 7 of the project.
+
+The current PDF includes:
+
+- cover page
+- final processed dataset sample
+- cluster results
+- cluster centers
+- algorithm settings
+- charts
+
+The PDF does not include dataset overview or column metadata sections.
+
+### Input parameters
+
+| Parameter | Meaning |
+| --- | --- |
+| `user_data` | Final user-level DataFrame |
+| `summary` | Cluster summary DataFrame |
+| `cluster_centers` | Cluster center table |
+| `inertias` | Dictionary of elbow curve inertia values |
+| `chart_paths` | Dictionary of chart file paths |
+
+### Important variables
+
+| Variable | Meaning |
+| --- | --- |
+| `base_styles` | Default ReportLab styles |
+| `styles` | Custom PDF styles |
+| `pdf_path` | Path to `output/analysis_report.pdf` |
+| `document` | ReportLab PDF document object |
+| `story` | List of things to place in the PDF |
+| `final_export` | Final user table used for preview |
+| `final_preview_columns` | Columns shown in the PDF preview table |
+| `cluster_rows` | Rows for the cluster summary table |
+| `center_columns` | Columns shown in the cluster centers table |
+| `settings_rows` | Rows for algorithm settings |
+| `chart_captions` | Chart names and captions |
+
+### Line-by-line explanation
+
+```python
+print_section("STEP 7: CREATE THE PDF REPORT")
+```
+
+Prints the Step 7 heading.
+
+```python
+base_styles = getSampleStyleSheet()
+```
+
+Loads default ReportLab text styles.
+
+```python
+styles = {
+    "Title": ParagraphStyle(...),
+    "Subtitle": ParagraphStyle(...),
+    "Heading": ParagraphStyle(...),
+    "Subheading": ParagraphStyle(...),
+    "Small": ParagraphStyle(...),
+}
+```
+
+Creates custom styles for the PDF.
+
+The code defines:
+
+- title style
+- subtitle style
+- heading style
+- subheading style
+- small body/table style
+
+```python
+pdf_path = OUTPUT_DIR / "analysis_report.pdf"
+```
+
+Sets the output PDF path.
+
+```python
+document = SimpleDocTemplate(...)
+```
+
+Creates the PDF document.
+
+It sets:
+
+- page size
+- left margin
+- right margin
+- top margin
+- bottom margin
+
+```python
+story = []
+```
+
+Creates an empty story list.
+
+In ReportLab, the story is a list of things that will be placed into the PDF.
+
+### Cover page
+
+```python
+story.append(Spacer(1, 2.0 * inch))
+```
+
+Adds blank space at the top.
+
+```python
+story.append(Paragraph("K-Means Cluster Export Report", styles["Title"]))
+```
+
+Adds the report title.
+
+```python
+story.append(Paragraph("E-Commerce Dataset Outputs", styles["Subtitle"]))
+```
+
+Adds a subtitle.
+
+```python
+story.append(Paragraph(f"Generated on {date.today().isoformat()}", styles["Subtitle"]))
+```
+
+Adds today's date.
+
+```python
+story.append(PageBreak())
+```
+
+Starts a new page.
+
+### Final processed dataset table
+
+```python
+final_export = user_data[["user_id"] + CLUSTER_FEATURES + ["cluster", "cluster_label"]]
+```
+
+Selects columns for the final dataset preview.
+
+```python
+final_preview_columns = [...]
+```
+
+Lists the columns to show in the PDF table.
+
+```python
+story.append(Paragraph("1. Final Processed Dataset", styles["Heading"]))
+```
+
+Adds the section heading.
+
+```python
+story.append(Paragraph("Final Dataset Sample", styles["Subheading"]))
+```
+
+Adds the subsection heading.
+
+```python
+story.append(pdf_table(...))
+```
+
+Creates and adds a PDF table.
+
+```python
+dataframe_rows(final_export.head(5), final_preview_columns)
+```
+
+Takes the first 5 rows and selected columns.
+
+### Cluster summary table
+
+```python
+cluster_rows = [
+    ["Cluster", "Users", "Conversion", "Interactions", "Time/Session", "Avg Price", "Cart User Rate"]
+]
+```
+
+Creates the header row.
+
+```python
+for _, row in summary.iterrows():
+```
+
+Loops through each row in the summary DataFrame.
+
+```python
+cluster_rows.append([...])
+```
+
+Adds one row for each cluster.
+
+Values are formatted with:
+
+- `percent()`
+- `money()`
+- f-strings
+
+### Cluster centers table
+
+```python
+center_columns = ["cluster_label"] + CLUSTER_FEATURES
+```
+
+Chooses columns for the cluster centers table.
+
+```python
+story.append(Paragraph("Cluster Centers", styles["Subheading"]))
+```
+
+Adds a heading.
+
+```python
+story.append(pdf_table(dataframe_rows(cluster_centers[center_columns], center_columns), ...))
+```
+
+Adds the cluster centers table.
+
+### Algorithm settings table
+
+```python
+settings_rows = [
+    ["Item", "Value"],
+    ["Algorithm", "K-Means clustering"],
+    ["Number of clusters", str(len(cluster_centers))],
+    ["Initialization", "k-means++"],
+    ["Random state", "42"],
+    ["n_init", "10"],
+    ["Scaling method", "StandardScaler"],
+    ["Elbow k values", ", ".join(str(k) for k in inertias.keys())],
+]
+```
+
+Creates the algorithm settings table.
+
+`len(cluster_centers)` gives the number of clusters.
+
+### Charts section
+
+```python
+chart_captions = [
+    ("elbow", "Elbow Curve"),
+    ("cluster_sizes", "Cluster Distribution"),
+    ...
+]
+```
+
+Creates a list of chart keys and captions.
+
+```python
+for index, (chart_key, caption) in enumerate(chart_captions):
+```
+
+Loops through each chart.
+
+```python
+add_chart(story, chart_paths[chart_key], caption, styles)
+```
+
+Adds the chart image to the PDF.
+
+```python
+if index in [1, 3, 5]:
+    story.append(PageBreak())
+```
+
+Adds page breaks after some charts.
+
+### Build and return the PDF
+
+```python
+document.build(story)
+```
+
+Creates the actual PDF file.
+
+```python
+print(f"Saved PDF report: {pdf_path}")
+```
+
+Prints where the PDF was saved.
+
+```python
+return pdf_path
+```
+
+Returns the PDF path.
+
+### Connection to next function
+
+After the PDF is created, `main()` calls:
+
+```python
+save_outputs(user_data, summary, cluster_centers)
+```
+
+## Function: `save_outputs`
+
+```python
+def save_outputs(user_data, summary, cluster_centers):
+```
+
+### What this function does
+
+This function saves CSV output files into the output folder.
+
+It is Step 8 of the project.
+
+### Input parameters
+
+| Parameter | Meaning |
+| --- | --- |
+| `user_data` | Final user-level DataFrame |
+| `summary` | Cluster summary DataFrame |
+| `cluster_centers` | Cluster center DataFrame |
+
+### Important variables
+
+| Variable | Meaning |
+| --- | --- |
+| `final_export` | Final user dataset columns to export |
+| `summary_columns` | Columns saved to `cluster_summary.csv` |
+| `center_columns` | Columns saved to `cluster_centers.csv` |
+| `user_segments_path` | Output path for user segments |
+| `cluster_summary_path` | Output path for cluster summary |
+| `cluster_centers_path` | Output path for cluster centers |
+
+### Line-by-line explanation
+
+```python
+print_section("STEP 8: SAVE OUTPUT FILES")
+```
+
+Prints the Step 8 heading.
+
+```python
+final_export = user_data[["user_id"] + CLUSTER_FEATURES + ["cluster", "cluster_label"]]
+```
+
+Selects columns for the final user segments CSV.
+
+```python
+summary_columns = [...]
+```
+
+Lists the columns to save from the summary DataFrame.
+
+```python
+center_columns = ["cluster", "cluster_label"] + CLUSTER_FEATURES
+```
+
+Lists the columns to save from `cluster_centers`.
+
+```python
+user_segments_path = OUTPUT_DIR / "user_segments.csv"
+cluster_summary_path = OUTPUT_DIR / "cluster_summary.csv"
+cluster_centers_path = OUTPUT_DIR / "cluster_centers.csv"
+```
+
+Creates file paths for output CSV files.
+
+```python
+final_export.to_csv(user_segments_path, index=False)
+```
+
+Saves the final user segments CSV.
+
+`index=False` means:
+
+```text
+Do not save pandas row numbers as an extra CSV column.
+```
+
+```python
+summary[summary_columns].to_csv(cluster_summary_path, index=False)
+```
+
+Saves cluster summary CSV.
+
+```python
+cluster_centers[center_columns].to_csv(cluster_centers_path, index=False)
+```
+
+Saves cluster centers CSV.
+
+```python
+return [user_segments_path, cluster_summary_path, cluster_centers_path]
+```
+
+Returns a list of saved file paths.
+
+### Connection to next code
+
+`main()` prints these returned file paths in the final console summary.
+
+## Function: `main`
+
+```python
+def main():
+```
+
+### What this function does
+
+This is the main controller for the whole project.
+
+It runs all steps in order.
+
+### Input parameters
+
+This function has no input parameters.
+
+### Important variables
+
+| Variable | Meaning |
+| --- | --- |
+| `data` | Raw CSV DataFrame |
+| `user_data` | User-level DataFrame |
+| `scaler` | StandardScaler object |
+| `scaled_features` | Scaled numeric feature values |
+| `inertias` | Elbow curve inertia values |
+| `cluster_centers` | Cluster center table |
+| `summary` | Cluster summary table |
+| `chart_paths` | Dictionary of chart file paths |
+| `pdf_path` | PDF file path |
+| `extra_files` | List of CSV output paths |
+
+### Line-by-line explanation
+
+```python
+OUTPUT_DIR.mkdir(exist_ok=True)
+```
+
+Creates the output folder if it does not already exist.
+
+`exist_ok=True` means:
+
+```text
+Do not crash if the folder already exists.
+```
+
+```python
+data = load_data()
+```
+
+Runs Step 1 and stores the raw data.
+
+```python
+user_data = make_user_data(data)
+```
+
+Runs Step 2 and creates user-level data.
+
+```python
+scaler = StandardScaler()
 scaled_features = scaler.fit_transform(user_data[CLUSTER_FEATURES])
 ```
 
-This learns scaling values and returns scaled data.
-
-For K-Means:
+Creates and applies feature scaling.
 
 ```python
-kmeans.fit(scaled_features)
+print("\nScaled the clustering features with StandardScaler.")
 ```
 
-This learns cluster centers.
+Prints a message.
 
-### `.fit_predict()`
+```python
+inertias = make_elbow_curve(scaled_features)
+```
+
+Runs Step 3 and saves the elbow curve.
+
+```python
+user_data, cluster_centers = run_kmeans(user_data, scaled_features, scaler)
+```
+
+Runs Step 4.
+
+This returns two values, so the code stores both.
+
+```python
+summary = make_cluster_summary(user_data)
+```
+
+Runs Step 5.
+
+```python
+chart_paths = make_charts(user_data, summary)
+```
+
+Runs Step 6 and saves charts.
+
+```python
+pdf_path = make_pdf(user_data, summary, cluster_centers, inertias, chart_paths)
+```
+
+Runs Step 7 and saves the PDF.
+
+```python
+extra_files = save_outputs(user_data, summary, cluster_centers)
+```
+
+Runs Step 8 and saves CSV files.
+
+```python
+print_section("STEP 9: FINAL CONSOLE SUMMARY")
+```
+
+Starts the final console summary.
+
+```python
+print("Final cluster table:")
+print(summary.to_string(index=False))
+```
+
+Prints the final cluster summary.
+
+```python
+print("\nFiles created:")
+```
+
+Prints a heading for saved files.
+
+```python
+print(f"- created: {pdf_path}")
+```
+
+Prints the PDF path.
+
+```python
+for path in chart_paths.values():
+    print(f"- created: {path}")
+```
+
+Loops through chart paths and prints them.
+
+```python
+for path in extra_files:
+    print(f"- created: {path}")
+```
+
+Loops through extra file paths and prints them.
+
+```python
+print("\nSUCCESS: K-Means clustering export complete.")
+print(f"All outputs saved in: {OUTPUT_DIR}")
+```
+
+Prints the success message.
+
+### Return value
+
+`main()` does not return anything.
+
+It runs the whole program.
+
+## Final line: `main()`
+
+At the bottom of the file:
+
+```python
+main()
+```
+
+This calls the `main()` function.
+
+That is why the program starts automatically when you run:
+
+```bash
+python main.py
+```
+
+## K-Means Explained Simply
+
+### What is a cluster?
+
+A cluster is a group of similar rows.
+
+In this project, a cluster is a group of similar users.
+
+### What is a centroid?
+
+A centroid is the center point of a cluster.
+
+Imagine each user is a point on a graph.
+
+The centroid is the center of a group of points.
+
+K-Means moves centroids until the groups become stable.
+
+### What does `k` mean?
+
+`k` means the number of clusters.
+
+If you enter:
+
+```text
+3
+```
+
+K-Means creates 3 clusters.
+
+If you enter:
+
+```text
+6
+```
+
+K-Means creates 6 clusters.
+
+In the current project, the charts have six fixed cluster colors, so `k` should usually be between 2 and 6.
+
+### What is inertia?
+
+Inertia measures how close users are to their cluster center.
+
+Lower inertia usually means users are closer to their centroids.
+
+But lower inertia always happens when you add more clusters, so you should not just choose the biggest `k`.
+
+### What is the elbow curve?
+
+The elbow curve plots:
+
+- x-axis: number of clusters `k`
+- y-axis: inertia
+
+You look for a bend or "elbow" in the line.
+
+That bend can suggest a reasonable number of clusters.
+
+### Why scaling features is important
+
+K-Means uses distance.
+
+If one column has large numbers, it can overpower other columns.
+
+Example:
+
+```text
+total_time_spent: 100, 200, 300
+conversion_rate: 0, 1
+```
+
+Without scaling, `total_time_spent` may matter too much because its numbers are bigger.
+
+`StandardScaler` fixes this by putting columns on a similar scale.
+
+### What does `fit()` mean?
+
+`fit()` means:
+
+```text
+Learn from the data.
+```
+
+For K-Means, this means finding cluster centroids.
+
+### What does `fit_predict()` mean?
+
+`fit_predict()` means:
+
+```text
+Learn the clusters, then return the cluster number for each row.
+```
+
+In the project:
 
 ```python
 user_data["cluster"] = kmeans.fit_predict(scaled_features)
 ```
 
-This learns clusters and returns the cluster number for each row.
+This creates the `cluster` column.
 
-### `lambda`
+### What does `cluster_centers_` mean?
+
+`cluster_centers_` is a scikit-learn attribute.
+
+It stores the center point of each cluster.
+
+The underscore at the end usually means:
+
+```text
+This value exists after the model has been fitted.
+```
+
+### What does `inverse_transform()` mean?
+
+The cluster centers are first in scaled form.
+
+Scaled values are useful for the model but hard for humans to read.
+
+`inverse_transform()` changes the values back to the original scale.
+
+Example idea:
+
+```text
+scaled value -> original value
+```
+
+That is why `cluster_centers.csv` is readable.
+
+## Pandas Operations Explained
+
+### `pd.read_csv`
 
 ```python
-lambda value: f"Cluster {value}"
+pd.read_csv(DATA_FILE)
 ```
 
-A lambda is a short unnamed function.
+Reads a CSV file into a DataFrame.
 
-This one receives a cluster number and returns text like:
-
-```text
-Cluster 0
-```
-
-### f-Strings
+### Selecting columns
 
 ```python
-f"Cluster {value}"
+data["price"]
 ```
 
-An f-string lets Python insert variable values into text.
+Selects one column.
 
-If `value` is `2`, the result is:
+```python
+user_data[CLUSTER_FEATURES]
+```
+
+Selects multiple columns using a list.
+
+### Creating new columns
+
+```python
+user_data["conversion_rate"] = ...
+```
+
+Creates or replaces a column.
+
+### `groupby`
+
+```python
+data.groupby("user_id")
+```
+
+Groups rows with the same `user_id`.
+
+### `agg`
+
+```python
+.agg(total_conversions=("is_conversion", "sum"))
+```
+
+Calculates summary values for each group.
+
+### `reset_index`
+
+```python
+.reset_index()
+```
+
+Turns an index back into a normal column.
+
+### `sort_values`
+
+```python
+.sort_values("cluster")
+```
+
+Sorts rows by a column.
+
+### `value_counts`
+
+```python
+user_data["cluster"].value_counts()
+```
+
+Counts how many times each value appears.
+
+### `to_string`
+
+```python
+summary.to_string(index=False)
+```
+
+Turns a DataFrame into printable text.
+
+### `crosstab`
+
+```python
+pd.crosstab(user_data["cluster_label"], user_data["primary_device"], normalize="index")
+```
+
+Creates a table that counts or calculates percentages across two columns.
+
+### `reindex`
+
+```python
+device_table.reindex(cluster_labels)
+```
+
+Reorders rows to match a list.
+
+### `map`
+
+```python
+summary["cluster"].map(lambda value: f"Cluster {value}")
+```
+
+Applies a function to every value in a column.
+
+### `mean`
+
+```python
+summary["size"].mean()
+```
+
+Calculates an average.
+
+The project uses `mean` in many grouped summaries.
+
+### `sum`
+
+```python
+data.isna().sum().sum()
+```
+
+Adds values together.
+
+The project uses this to count missing values.
+
+### Other pandas operations used
+
+| Operation | Meaning in this project |
+| --- | --- |
+| `pd.to_numeric` | Converts a column to numbers |
+| `head()` | Shows the first rows |
+| `merge()` | Joins tables together |
+| `rename()` | Renames columns |
+| `clip(0, 1)` | Keeps values between 0 and 1 |
+| `nunique` | Counts unique values |
+| `max` | Finds maximum value |
+| `count` | Counts values |
+| `to_csv` | Saves a DataFrame as a CSV file |
+| `iterrows()` | Loops through DataFrame rows |
+
+## Plotting Operations Explained
+
+### `plt.figure`
+
+Starts a new chart.
+
+```python
+plt.figure(figsize=(8, 5))
+```
+
+### `plt.plot`
+
+Creates a line chart.
+
+Used for the elbow curve.
+
+### `plt.pie`
+
+Creates a pie chart.
+
+Used for cluster sizes.
+
+### `plt.bar`
+
+Creates a bar chart.
+
+Used for conversion rate and average price.
+
+### `plt.axhline`
+
+Adds a horizontal line.
+
+Used to show the average conversion rate.
+
+### `plt.title`
+
+Adds a chart title.
+
+### `plt.xlabel`
+
+Adds an x-axis label.
+
+### `plt.ylabel`
+
+Adds a y-axis label.
+
+### `plt.xticks`
+
+Controls x-axis tick labels.
+
+The project also rotates labels:
+
+```python
+plt.xticks(rotation=20, ha="right")
+```
+
+### `plt.legend`
+
+Shows the chart legend.
+
+### `plt.grid`
+
+Adds grid lines.
+
+### `plt.tight_layout`
+
+Fixes chart spacing so labels fit.
+
+### `plt.savefig`
+
+Saves the chart as a file.
+
+### `plt.close`
+
+Closes the chart so the next chart does not mix with it.
+
+### `sns.boxplot`
+
+Creates a boxplot.
+
+Used to show the spread of interactions by cluster.
+
+### DataFrame `.plot()`
+
+```python
+device_table.plot(kind="bar", stacked=True)
+```
+
+Creates a chart directly from a pandas DataFrame.
+
+The project uses this for stacked bar charts.
+
+## Chart Explanations
+
+### Elbow curve
+
+File:
 
 ```text
-Cluster 2
+output/elbow_curve.png
 ```
 
-### Why Raw Categorical Strings Are Excluded
+Data used:
 
-K-Means uses distance. Raw text categories do not have natural numeric distance.
+- scaled user features
+- K-Means inertia values for `k = 2` to `6`
 
-For example:
+X-axis:
 
 ```text
-android, ios, desktop
+Number of clusters (k)
 ```
 
-There is no simple numeric distance between these words unless you transform them first. This project keeps the clustering feature list numeric and uses categorical columns only for factual summaries and charts.
+Y-axis:
 
-## Output Files
+```text
+Inertia
+```
 
-After the project runs, the `output` folder contains generated files.
+What to learn:
 
-| File | What It Contains |
-|---|---|
-| `analysis_report.pdf` | PDF report with factual data overview, previews, cluster results, centers, metrics, and charts. |
-| `user_segments.csv` | Final customer-level dataset with selected numeric features and cluster labels. |
-| `cluster_summary.csv` | One row per cluster with numeric summaries. |
-| `cluster_centers.csv` | K-Means cluster centers converted back to original feature scale. |
-| `elbow_curve.png` | Elbow chart showing inertia for different cluster counts. |
-| `cluster_sizes.png` | Chart showing how many customers are in each cluster. |
-| `conversion_by_cluster.png` | Chart showing average conversion rate by cluster. |
-| `interactions_by_cluster.png` | Chart showing total interactions by cluster. |
-| `price_by_cluster.png` | Chart showing average price by cluster. |
-| `device_distribution.png` | Device distribution chart by cluster. |
-| `region_distribution.png` | Region distribution chart by cluster. |
-| `main.py` | Copy of the script used to generate the outputs. |
+The elbow curve helps you choose a reasonable number of clusters.
 
-### user_segments.csv
+Look for where the line bends.
 
-This file is the main clustered customer dataset.
+### Cluster size pie chart
 
-It includes:
+File:
 
-- `user_id`
-- selected numeric clustering features
-- `cluster`
-- `cluster_label`
+```text
+output/cluster_sizes.png
+```
 
-Example:
+Data used:
 
-| user_id | total_interactions | conversion_rate | cluster | cluster_label |
-|---|---:|---:|---:|---|
-| U001 | 12 | 0.20 | 0 | Cluster 0 |
-| U002 | 4 | 0.00 | 1 | Cluster 1 |
+- `summary["size"]`
+- cluster labels
 
-### cluster_summary.csv
+What it shows:
 
-This file contains one row per cluster.
+How users are divided across clusters.
 
-Example:
+What to learn:
 
-| cluster_label | size | avg_conversion_rate | avg_total_interactions |
-|---|---:|---:|---:|
-| Cluster 0 | 150 | 0.05 | 6.40 |
-| Cluster 1 | 180 | 0.01 | 2.10 |
+You can see whether one cluster is very large or very small.
 
-### cluster_centers.csv
+### Conversion rate bar chart
 
-This file contains the center point for each cluster.
+File:
 
-The center is the average numeric position of a cluster according to K-Means.
+```text
+output/conversion_by_cluster.png
+```
 
-Because the project uses `inverse_transform`, the centers are exported in the original feature scale.
+Data used:
 
-## How To Run The Project
+- `summary["avg_conversion_rate"]`
 
-From the project folder, run:
+X-axis:
 
-```powershell
+```text
+Cluster labels
+```
+
+Y-axis:
+
+```text
+Conversion rate (%)
+```
+
+What to learn:
+
+You can see which clusters have higher or lower average conversion rates.
+
+The dashed line shows the average conversion rate across clusters.
+
+### Interactions boxplot
+
+File:
+
+```text
+output/interactions_by_cluster.png
+```
+
+Data used:
+
+- `user_data["cluster_label"]`
+- `user_data["total_interactions"]`
+
+X-axis:
+
+```text
+Clusters
+```
+
+Y-axis:
+
+```text
+Total interactions per user
+```
+
+What to learn:
+
+You can see how spread out user interactions are inside each cluster.
+
+A boxplot shows more detail than a simple average.
+
+### Average price bar chart
+
+File:
+
+```text
+output/price_by_cluster.png
+```
+
+Data used:
+
+- `summary["avg_price"]`
+
+X-axis:
+
+```text
+Clusters
+```
+
+Y-axis:
+
+```text
+Average price ($)
+```
+
+What to learn:
+
+You can see which clusters interact with higher-priced or lower-priced products.
+
+### Device distribution stacked bar chart
+
+File:
+
+```text
+output/device_distribution.png
+```
+
+Data used:
+
+- `user_data["cluster_label"]`
+- `user_data["primary_device"]`
+
+X-axis:
+
+```text
+Clusters
+```
+
+Y-axis:
+
+```text
+Users (%)
+```
+
+What to learn:
+
+You can see the percentage of device types inside each cluster.
+
+Example device types include:
+
+- android
+- desktop
+- ios
+- tablet
+
+### Region distribution stacked bar chart
+
+File:
+
+```text
+output/region_distribution.png
+```
+
+Data used:
+
+- `user_data["cluster_label"]`
+- `user_data["primary_region"]`
+
+X-axis:
+
+```text
+Clusters
+```
+
+Y-axis:
+
+```text
+Users (%)
+```
+
+What to learn:
+
+You can see the percentage of regions inside each cluster.
+
+Example regions include:
+
+- AU
+- BR
+- CA
+- DE
+- FR
+- IN
+- JP
+- UK
+- US
+
+## PDF Report Explanation
+
+The PDF file is:
+
+```text
+output/analysis_report.pdf
+```
+
+The current PDF contains:
+
+1. Cover page
+2. Final processed dataset sample
+3. Cluster results
+4. Cluster centers
+5. Algorithm settings
+6. Charts
+
+The PDF is created with ReportLab.
+
+The code builds a list called:
+
+```python
+story
+```
+
+The story contains paragraphs, tables, images, spacers, and page breaks.
+
+Then this line creates the PDF:
+
+```python
+document.build(story)
+```
+
+## CSV Output Explanation
+
+### `output/user_segments.csv`
+
+This file has one row per user.
+
+Important columns:
+
+| Column | Meaning |
+| --- | --- |
+| `user_id` | User ID |
+| `total_interactions` | Number of events for the user |
+| `total_time_spent` | Total seconds spent |
+| `conversion_rate` | Conversions divided by sessions |
+| `avg_price` | Average product price |
+| `avg_session_length` | Average session length |
+| `num_sessions` | Number of sessions |
+| `count_add_to_cart` | Add-to-cart count |
+| `cluster` | Numeric cluster ID |
+| `cluster_label` | Text cluster label |
+
+### `output/cluster_summary.csv`
+
+This file has one row per cluster.
+
+It summarizes the users in each cluster.
+
+Important columns:
+
+| Column | Meaning |
+| --- | --- |
+| `cluster` | Numeric cluster ID |
+| `cluster_label` | Label like `Cluster 0` |
+| `size` | Number of users in the cluster |
+| `pct_of_users` | Share of users in the cluster |
+| `avg_conversion_rate` | Average conversion rate |
+| `avg_interactions` | Average interactions |
+| `avg_time_per_session` | Average time per session |
+| `avg_price` | Average product price |
+| `avg_sessions` | Average number of sessions |
+| `add_to_cart_user_rate` | Share of users who added to cart |
+
+### `output/cluster_centers.csv`
+
+This file shows the center point of each cluster.
+
+It uses the original feature scale because the code uses:
+
+```python
+scaler.inverse_transform(kmeans.cluster_centers_)
+```
+
+That makes the centers easier to understand.
+
+## How to Run the Project
+
+### 1. Open a terminal in the project folder
+
+The folder should contain:
+
+```text
+main.py
+e-commerce website data sheet.csv
+requirements.txt
+```
+
+### 2. Install dependencies
+
+Run:
+
+```bash
+pip install -r requirements.txt
+```
+
+This installs:
+
+```text
+pandas
+numpy
+scikit-learn
+matplotlib
+seaborn
+reportlab
+pillow
+```
+
+### 3. Run the script
+
+Run:
+
+```bash
 python main.py
 ```
 
-The project expects the dataset file to be in the same folder as `main.py`:
+### 4. Enter the cluster number `k`
+
+The program will ask:
 
 ```text
-e-commerce website data sheet.csv
+Enter the number of clusters (k):
 ```
 
-The project creates or reuses the `output` folder:
+Type a number and press Enter.
+
+Example:
+
+```text
+6
+```
+
+The current chart color list has six colors, so a beginner-safe choice is:
+
+```text
+2, 3, 4, 5, or 6
+```
+
+### 5. Check the output folder
+
+After the script finishes, open:
 
 ```text
 output/
 ```
 
-Then it saves the generated files there.
+You should see the PDF, CSV files, and charts.
 
-## How To Modify The Project Later
+## How to Inspect Variables in Python Interactive Mode
 
-### Change The Dataset Filename
+You can run Python in interactive mode like this:
 
-The current file path is:
+```bash
+python -i main.py
+```
+
+Important detail:
+
+The project creates variables like `user_data`, `summary`, and `cluster_centers` inside the `main()` function.
+
+Local variables inside a function are not automatically available after the function finishes.
+
+So after `python -i main.py` finishes, you can recreate the variables manually in the interactive console.
+
+Example:
+
+```python
+data = load_data()
+user_data = make_user_data(data)
+
+scaler = StandardScaler()
+scaled_features = scaler.fit_transform(user_data[CLUSTER_FEATURES])
+
+inertias = make_elbow_curve(scaled_features)
+user_data, cluster_centers = run_kmeans(user_data, scaled_features, scaler)
+summary = make_cluster_summary(user_data)
+chart_paths = make_charts(user_data, summary)
+```
+
+Now you can inspect variables:
+
+```python
+user_data.head()
+summary
+cluster_centers
+chart_paths
+```
+
+You can also inspect columns:
+
+```python
+user_data.columns
+summary.columns
+cluster_centers.columns
+```
+
+You can check cluster counts:
+
+```python
+user_data["cluster"].value_counts()
+```
+
+## Expected Outputs
+
+After running the script successfully, expect:
+
+### PDF
+
+```text
+output/analysis_report.pdf
+```
+
+### CSV files
+
+```text
+output/user_segments.csv
+output/cluster_summary.csv
+output/cluster_centers.csv
+```
+
+### Chart files
+
+```text
+output/elbow_curve.png
+output/cluster_sizes.png
+output/conversion_by_cluster.png
+output/interactions_by_cluster.png
+output/price_by_cluster.png
+output/device_distribution.png
+output/region_distribution.png
+```
+
+### Temporary Python cache
+
+You may also see:
+
+```text
+__pycache__/
+output/__pycache__/
+```
+
+These are temporary Python cache folders.
+
+They are not important project outputs.
+
+## Troubleshooting
+
+### Error: `ModuleNotFoundError`
+
+Example:
+
+```text
+ModuleNotFoundError: No module named 'pandas'
+```
+
+Meaning:
+
+Python cannot find a required library.
+
+Fix:
+
+```bash
+pip install -r requirements.txt
+```
+
+### Error: CSV file not found
+
+Example:
+
+```text
+FileNotFoundError
+```
+
+Meaning:
+
+The script cannot find:
+
+```text
+e-commerce website data sheet.csv
+```
+
+Fix:
+
+- make sure the CSV file is in the same folder as `main.py`
+- make sure the file name is exactly the same
+- run the command from the project folder
+
+### Error: wrong CSV path
+
+The code builds the path like this:
 
 ```python
 DATA_FILE = PROJECT_DIR / "e-commerce website data sheet.csv"
 ```
 
-To use another CSV file, change the filename string.
+That means the CSV is expected beside `main.py`.
 
-### Change The Number Of Clusters
+If you move the CSV, update `DATA_FILE`.
 
-The final K-Means model uses:
+### Error: invalid input for `k`
 
-```python
-n_clusters=3
+If you type:
+
+```text
+three
 ```
 
-To use 4 clusters, change it to:
+Python cannot convert that to an integer.
+
+The code uses:
 
 ```python
-n_clusters=4
+int(input(...))
 ```
 
-If you change the number of clusters, update any chart colors if needed.
+Fix:
 
-### Change The Features Used For Clustering
+Type a whole number:
 
-The features are listed here:
+```text
+3
+```
+
+### Error: chart colors fail when `k` is too large
+
+The code has six cluster colors:
 
 ```python
-CLUSTER_FEATURES = [
-    "total_interactions",
-    "total_time_spent",
-    "conversion_rate",
-    "avg_price",
-    "avg_session_length",
-    "num_sessions",
-    "count_add_to_cart",
-]
+CLUSTER_COLORS = ["#4E79A7", "#F28E2B", "#59A14F", "#E15759", "#76B7B2", "#EDC948"]
 ```
 
-To add or remove clustering inputs, edit this list.
+If you enter more than 6 clusters, the chart code may not have enough colors.
 
-Only include numeric columns that exist in `user_data`.
+Beginner-safe fix:
 
-### Add A New Chart
+Use a `k` value from 2 to 6.
 
-To add a new chart:
+If you want more than 6 clusters, add more colors to `CLUSTER_COLORS`.
 
-1. create the chart in `make_charts`
-2. save it with `save_current_chart`
-3. add the filename to `CHART_FILES`
-4. add it to the PDF if it should appear in the report
+### Error: column not found
 
-### Add A New Export Column
+Example:
 
-To add a column to `user_segments.csv`, update the selected export columns in `save_outputs`.
+```text
+KeyError: 'price'
+```
 
-Make sure the column already exists in `user_data`.
+Meaning:
 
-## Final Summary
+The CSV does not have a column the code expects.
 
-This project follows a complete beginner-friendly customer clustering pipeline:
+Fix:
 
-1. Load a CSV file into pandas.
-2. Convert expected numeric columns.
-3. Check for missing values.
-4. Group event-level rows into customer-level rows by `user_id`.
-5. Create numeric customer behavior features.
-6. Scale the features with StandardScaler.
-7. Use the elbow method to inspect inertia across K values.
-8. Run K-Means with 3 clusters.
-9. Assign algorithmic labels like `Cluster 0`, `Cluster 1`, and `Cluster 2`.
-10. Export factual CSV, PNG, and PDF outputs.
+Check the CSV header row.
 
-The important idea is that the project does not invent explanations for the clusters. It only exports values that come from the dataset or from the algorithm.
+The project expects these columns:
 
-After reading this document, a beginner should understand how the project moves from raw ecommerce event rows to customer-level clustered results, why each major library is used, and what the important Python and data science syntax means.
+```text
+session_id, user_id, timestamp_utc, event_index, user_action, product_id, category, brand, price, channel, device_type, region, traffic_source, time_spent_sec, session_length, interaction_count, is_conversion, drop_off_flag
+```
+
+### Charts are not saving
+
+Check:
+
+- the `output/` folder exists
+- you have permission to write files
+- no chart file is open in another program that locks it
+
+The code creates the folder with:
+
+```python
+OUTPUT_DIR.mkdir(exist_ok=True)
+```
+
+### Python interactive console does not show `user_data`
+
+Reason:
+
+`user_data` is created inside `main()`.
+
+Variables inside a function are local.
+
+Fix:
+
+After running:
+
+```bash
+python -i main.py
+```
+
+create the variables manually:
+
+```python
+data = load_data()
+user_data = make_user_data(data)
+```
+
+Then continue with the steps shown in the interactive mode section.
+
+### PDF does not update
+
+Make sure the script finished successfully.
+
+The PDF is created in Step 7:
+
+```text
+STEP 7: CREATE THE PDF REPORT
+```
+
+If the program stops before Step 7, the PDF will not be regenerated.
+
+### Output values look different from this README
+
+The exact cluster results depend on the `k` value you enter.
+
+If you enter `3`, your clusters will differ from a run with `6`.
+
+That is expected.
+
+## Short Summary of the Whole Program
+
+Here is the whole project in simple steps:
+
+1. Load the e-commerce CSV file.
+2. Convert important columns to numbers.
+3. Check for missing data.
+4. Group raw rows into one row per user.
+5. Calculate user behavior features.
+6. Scale numeric features.
+7. Create an elbow curve for `k = 2` to `6`.
+8. Ask the user for the number of clusters.
+9. Run K-Means.
+10. Add cluster labels to users.
+11. Summarize each cluster.
+12. Create charts.
+13. Create a PDF report.
+14. Save CSV output files.
+15. Print a final success message.
+
+The main idea is:
+
+```text
+Raw website events -> user features -> scaled numbers -> K-Means clusters -> charts, CSVs, and PDF report
+```

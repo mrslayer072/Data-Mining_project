@@ -48,7 +48,6 @@ In the English `main.py`, each library is used for this:
 | Library | What it does in this project |
 | --- | --- |
 | `os` | Reads the optional `OUTPUT_DIR` environment variable so the output folder can be changed. |
-| `shutil` | Copies `main.py` into the output folder after the program runs. |
 | `sys` | Prints errors and exits the program with an error code if something fails. |
 | `textwrap` | Wraps long insight text so console output is easier to read. |
 | `datetime.date` | Adds today’s date to the report and summary file. |

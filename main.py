@@ -1,4 +1,3 @@
-import shutil
 from datetime import date
 from pathlib import Path
 
@@ -369,7 +368,7 @@ def add_chart(story, path, caption, styles):
     story.append(Spacer(1, 0.1 * inch))
 
 
-def make_pdf(data, user_data, summary, cluster_centers, inertias, chart_paths):
+def make_pdf(user_data, summary, cluster_centers, inertias, chart_paths):
     print_section("STEP 7: CREATE THE PDF REPORT")
 
     base_styles = getSampleStyleSheet()
@@ -429,40 +428,6 @@ def make_pdf(data, user_data, summary, cluster_centers, inertias, chart_paths):
     story.append(Paragraph(f"Generated on {date.today().isoformat()}", styles["Subtitle"]))
     story.append(PageBreak())
 
-    dates = pd.to_datetime(data["timestamp_utc"])
-    overview_rows = [
-        ["Metric", "Value"],
-        ["Transaction rows", f"{len(data):,}"],
-        ["Unique users", f"{user_data['user_id'].nunique():,}"],
-        ["Columns", f"{data.shape[1]:,}"],
-        ["Date range", f"{dates.min().strftime('%Y-%m-%d')} to {dates.max().strftime('%Y-%m-%d')}"],
-        ["Overall conversion rate", percent(data["is_conversion"].mean())],
-        ["Overall drop-off rate", percent(data["drop_off_flag"].mean())],
-        ["Average product price", money(data["price"].mean())],
-    ]
-
-    story.append(Paragraph("1. Dataset Overview", styles["Heading"]))
-    story.append(pdf_table(overview_rows, [2.4 * inch, 4.1 * inch], styles))
-    story.append(Spacer(1, 0.15 * inch))
-
-    sample_columns = ["session_id", "user_id", "user_action", "category", "price", "device_type", "region"]
-    story.append(Paragraph("Input Data Sample", styles["Subheading"]))
-    story.append(
-        pdf_table(
-            dataframe_rows(data.head(5), sample_columns),
-            [0.85 * inch, 0.75 * inch, 0.85 * inch, 1.0 * inch, 0.65 * inch, 0.85 * inch, 0.55 * inch],
-            styles,
-        )
-    )
-    story.append(PageBreak())
-
-    column_rows = [["Column", "Data type", "Missing values"]]
-    for column in data.columns:
-        column_rows.append([column, str(data[column].dtype), int(data[column].isna().sum())])
-    story.append(Paragraph("Column Metadata", styles["Heading"]))
-    story.append(pdf_table(column_rows, [2.7 * inch, 1.9 * inch, 1.4 * inch], styles))
-    story.append(PageBreak())
-
     final_export = user_data[["user_id"] + CLUSTER_FEATURES + ["cluster", "cluster_label"]]
     final_preview_columns = [
         "user_id",
@@ -475,7 +440,7 @@ def make_pdf(data, user_data, summary, cluster_centers, inertias, chart_paths):
         "count_add_to_cart",
         "cluster_label",
     ]
-    story.append(Paragraph("2. Final Processed Dataset", styles["Heading"]))
+    story.append(Paragraph("1. Final Processed Dataset", styles["Heading"]))
     story.append(Paragraph("Final Dataset Sample", styles["Subheading"]))
     story.append(
         pdf_table(
@@ -513,7 +478,7 @@ def make_pdf(data, user_data, summary, cluster_centers, inertias, chart_paths):
         )
 
     center_columns = ["cluster_label"] + CLUSTER_FEATURES
-    story.append(Paragraph("3. Cluster Results", styles["Heading"]))
+    story.append(Paragraph("2. Cluster Results", styles["Heading"]))
     story.append(Paragraph("Cluster Counts and Numeric Summaries", styles["Subheading"]))
     story.append(
         pdf_table(
@@ -547,7 +512,7 @@ def make_pdf(data, user_data, summary, cluster_centers, inertias, chart_paths):
     story.append(pdf_table(settings_rows, [2.1 * inch, 4.4 * inch], styles))
     story.append(PageBreak())
 
-    story.append(Paragraph("4. Charts", styles["Heading"]))
+    story.append(Paragraph("3. Charts", styles["Heading"]))
     chart_captions = [
         ("elbow", "Elbow Curve"),
         ("cluster_sizes", "Cluster Distribution"),
@@ -594,13 +559,11 @@ def save_outputs(user_data, summary, cluster_centers):
     summary[summary_columns].to_csv(cluster_summary_path, index=False)
     cluster_centers[center_columns].to_csv(cluster_centers_path, index=False)
 
-    shutil.copy2(Path(__file__).resolve(), OUTPUT_DIR / "main.py")
-
     print(f"Saved final clustered dataset CSV: {user_segments_path}")
     print(f"Saved cluster summary CSV: {cluster_summary_path}")
     print(f"Saved cluster centers CSV: {cluster_centers_path}")
 
-    return [user_segments_path, cluster_summary_path, cluster_centers_path, OUTPUT_DIR / "main.py"]
+    return [user_segments_path, cluster_summary_path, cluster_centers_path]
 
 
 def main():
@@ -618,7 +581,7 @@ def main():
     summary = make_cluster_summary(user_data)
 
     chart_paths = make_charts(user_data, summary)
-    pdf_path = make_pdf(data, user_data, summary, cluster_centers, inertias, chart_paths)
+    pdf_path = make_pdf(user_data, summary, cluster_centers, inertias, chart_paths)
     extra_files = save_outputs(user_data, summary, cluster_centers)
 
     print_section("STEP 9: FINAL CONSOLE SUMMARY")
