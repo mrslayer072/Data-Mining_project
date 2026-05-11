@@ -483,15 +483,12 @@ This project uses:
 
 ```python
 from sklearn.cluster import KMeans
-from sklearn.metrics import davies_bouldin_score, silhouette_score
 from sklearn.preprocessing import StandardScaler
 ```
 
 `StandardScaler` scales numeric features.
 
 `KMeans` performs the clustering.
-
-`silhouette_score` and `davies_bouldin_score` calculate numeric clustering quality metrics. These scores are exported as factual algorithm metrics, not as business interpretation.
 
 ## Project Files
 

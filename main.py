@@ -18,7 +18,6 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from sklearn.cluster import KMeans
-from sklearn.metrics import davies_bouldin_score, silhouette_score
 from sklearn.preprocessing import StandardScaler
 
 
@@ -55,7 +54,7 @@ CHART_FILES = {
     "region": "region_distribution.png",
 }
 
-CLUSTER_COLORS = ["#4E79A7", "#F28E2B", "#59A14F"]
+CLUSTER_COLORS = ["#4E79A7", "#F28E2B", "#59A14F", "#E15759", "#76B7B2", "#EDC948"]
 
 
 def print_section(title):
@@ -185,7 +184,8 @@ def make_elbow_curve(scaled_features):
 def run_kmeans(user_data, scaled_features, scaler):
     print_section("STEP 4: RUN K-MEANS CLUSTERING")
 
-    kmeans = KMeans(n_clusters=3, init="k-means++", random_state=42, n_init=10)
+    k = int(input("Enter the number of clusters (k): "))
+    kmeans = KMeans(n_clusters=k, init="k-means++", random_state=42, n_init=10)
     user_data["cluster"] = kmeans.fit_predict(scaled_features)
 
     cluster_centers = pd.DataFrame(
@@ -241,7 +241,8 @@ def make_charts(user_data, summary):
 
     chart_paths = {key: OUTPUT_DIR / filename for key, filename in CHART_FILES.items()}
     cluster_labels = summary["cluster_label"].tolist()
-    color_map = {label: CLUSTER_COLORS[index] for index, label in enumerate(cluster_labels)}
+    chart_colors = CLUSTER_COLORS[: len(cluster_labels)]
+    color_map = {label: chart_colors[index] for index, label in enumerate(cluster_labels)}
 
     plt.figure(figsize=(7, 6))
     plt.pie(
@@ -249,7 +250,7 @@ def make_charts(user_data, summary):
         labels=cluster_labels,
         autopct="%1.1f%%",
         startangle=90,
-        colors=CLUSTER_COLORS,
+        colors=chart_colors,
     )
     plt.title("User Distribution by Cluster")
     save_current_chart(chart_paths["cluster_sizes"])
@@ -368,7 +369,7 @@ def add_chart(story, path, caption, styles):
     story.append(Spacer(1, 0.1 * inch))
 
 
-def make_pdf(data, user_data, summary, cluster_centers, inertias, silhouette, davies_bouldin, chart_paths):
+def make_pdf(data, user_data, summary, cluster_centers, inertias, chart_paths):
     print_section("STEP 7: CREATE THE PDF REPORT")
 
     base_styles = getSampleStyleSheet()
@@ -535,16 +536,14 @@ def make_pdf(data, user_data, summary, cluster_centers, inertias, silhouette, da
     settings_rows = [
         ["Item", "Value"],
         ["Algorithm", "K-Means clustering"],
-        ["Number of clusters", "3"],
+        ["Number of clusters", str(len(cluster_centers))],
         ["Initialization", "k-means++"],
         ["Random state", "42"],
         ["n_init", "10"],
         ["Scaling method", "StandardScaler"],
         ["Elbow k values", ", ".join(str(k) for k in inertias.keys())],
-        ["Silhouette score", f"{silhouette:.4f}"],
-        ["Davies-Bouldin score", f"{davies_bouldin:.4f}"],
     ]
-    story.append(Paragraph("Algorithm Settings and Scores", styles["Subheading"]))
+    story.append(Paragraph("Algorithm Settings", styles["Subheading"]))
     story.append(pdf_table(settings_rows, [2.1 * inch, 4.4 * inch], styles))
     story.append(PageBreak())
 
@@ -618,13 +617,8 @@ def main():
     user_data, cluster_centers = run_kmeans(user_data, scaled_features, scaler)
     summary = make_cluster_summary(user_data)
 
-    silhouette = silhouette_score(scaled_features, user_data["cluster"])
-    davies_bouldin = davies_bouldin_score(scaled_features, user_data["cluster"])
-    print(f"\nSilhouette score: {silhouette:.4f}")
-    print(f"Davies-Bouldin score: {davies_bouldin:.4f}")
-
     chart_paths = make_charts(user_data, summary)
-    pdf_path = make_pdf(data, user_data, summary, cluster_centers, inertias, silhouette, davies_bouldin, chart_paths)
+    pdf_path = make_pdf(data, user_data, summary, cluster_centers, inertias, chart_paths)
     extra_files = save_outputs(user_data, summary, cluster_centers)
 
     print_section("STEP 9: FINAL CONSOLE SUMMARY")

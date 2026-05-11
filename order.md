@@ -61,6 +61,5 @@ In the English `main.py`, each library is used for this:
 | `reportlab` | Creates the PDF report, including text, tables, images, spacing, and pages. |
 | `scikit-learn` / `sklearn.cluster.KMeans` | Runs the K-Means clustering model. |
 | `sklearn.preprocessing.StandardScaler` | Scales numeric features before K-Means so all features are treated fairly. |
-| `sklearn.metrics` | Calculates clustering quality scores: silhouette score and Davies-Bouldin score. |
 
 The most important ones are `pandas` for data work, `scikit-learn` for clustering, `matplotlib/seaborn` for charts, and `reportlab` for the PDF report.
